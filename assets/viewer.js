@@ -75,11 +75,13 @@
     icon: L.divIcon({ className: '', html: '<div class="van">🚐</div>', iconSize: [40, 40], iconAnchor: [20, 20] }),
     zIndexOffset: 1000,
   });
-  let follow = true, firstFix = true;
-  map.on('dragstart', () => setFollow(false));
-  function setFollow(on) { follow = on; $('followBtn').classList.toggle('on', on); }
-  $('followBtn').onclick = () => { setFollow(!follow); if (follow && state.live) map.setView([state.live.lat, state.live.lng], Math.max(map.getZoom(), 11)); };
-  $('fitBtn').onclick = () => { setFollow(false); map.fitBounds(routeLine.getBounds(), { padding: [24, 24] }); };
+  // The map keeps the van in view. If a viewer pans/zooms or picks a stop, it waits a minute before re-centering.
+  let pausedUntil = 0, firstFix = true;
+  const pauseFollow = () => { pausedUntil = Date.now() + 60000; };
+  map.on('dragstart', pauseFollow);
+  map.getContainer().addEventListener('wheel', pauseFollow, { passive: true });
+  map.getContainer().addEventListener('touchstart', pauseFollow, { passive: true });
+  $('fitBtn').onclick = () => { pauseFollow(); map.fitBounds(routeLine.getBounds(), { padding: [24, 24] }); };
 
   $('shareBtn').onclick = async () => {
     const url = location.origin + location.pathname;
@@ -107,7 +109,7 @@
     if (live) {
       vanMarker.setLatLng([live.lat, live.lng]).addTo(map);
       vanMarker.getElement() && vanMarker.getElement().firstChild.classList.toggle('stale', !!stale);
-      if (follow) map.setView([live.lat, live.lng], firstFix ? 11 : map.getZoom(), { animate: !firstFix });
+      if (Date.now() > pausedUntil) map.setView([live.lat, live.lng], firstFix ? 11 : map.getZoom(), { animate: !firstFix });
       firstFix = false;
     }
 
@@ -227,7 +229,7 @@
     const el = e.target.closest('.stop');
     if (!el) return;
     const i = +el.dataset.i, s = S[i];
-    setFollow(false);
+    pauseFollow();
     map.setView([s.lat, s.lng], 14);
     const m = stopMarkers[i] || stopMarkers[0];
     m && m.openPopup();

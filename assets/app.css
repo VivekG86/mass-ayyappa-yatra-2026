@@ -107,6 +107,9 @@ a { color: var(--saffron); }
 .stop .name { font-weight: 600; font-size: 15px; }
 .num.start { font-size: 15px; }
 .num.temple { font-size: 15px; border-color: #b5651d; }
+.num.iconic { font-size: 15px; border-color: #5a534c; }
+.stop.done .num.iconic { background: var(--saffron-soft); border-color: var(--saffron); }
+.stop.here .num.iconic { background: #e6f5ec; border-color: var(--green); }
 .stop.done .num.temple { background: var(--saffron-soft); border-color: var(--saffron); }
 .stop.here .num.temple { background: #e6f5ec; border-color: var(--green); }
 .num.final { width: 42px; height: 42px; margin-left: -7px; font-size: 22px; overflow: hidden; background: #fff3cc; border: 3px solid #c8900a; box-shadow: 0 0 0 3px rgba(212,160,23,.3); }
@@ -131,6 +134,9 @@ a { color: var(--saffron); }
 .stop-pin.temple { width: 34px; height: 34px; font-size: 18px; background: #fff; border-color: #b5651d; }
 .stop-pin.temple.done { background: var(--saffron-soft); border-color: var(--saffron); }
 .stop-pin.temple.here { background: #e6f5ec; border-color: var(--green); }
+.stop-pin.iconic { width: 34px; height: 34px; font-size: 18px; background: #fff; border-color: #5a534c; }
+.stop-pin.iconic.done { background: var(--saffron-soft); border-color: var(--saffron); }
+.stop-pin.iconic.here { background: #e6f5ec; border-color: var(--green); }
 .stop-pin.final {
   width: 66px; height: 66px; font-size: 36px; overflow: hidden;
   background: #fff3cc; border: 5px solid #c8900a;

@@ -63,6 +63,7 @@
     if (i === 0) return '🚌';
     if (S[i].final) return AYYAPPA;
     if (S[i].temple) return '🛕';
+    if (S[i].icon) return S[i].icon;
     if (i === N - 1) return '⌂';
     return String(i);
   }
@@ -71,7 +72,7 @@
       return L.divIcon({ className: '', html: `<div class="stop-pin final ${cls}">${AYYAPPA}</div><div class="final-tag">Ayyappa Temple</div>`,
         iconSize: [66, 66], iconAnchor: [33, 33] });
     }
-    const extra = i === 0 ? 'start' : S[i].temple ? 'temple' : '';
+    const extra = i === 0 ? 'start' : S[i].temple ? 'temple' : S[i].icon ? 'iconic' : '';
     const size = extra ? 34 : 26;
     return L.divIcon({ className: '', html: `<div class="stop-pin ${extra} ${cls}">${badge(i)}</div>`,
       iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
@@ -228,7 +229,7 @@
         else if (st === 'next') line = 'Next stop';
         if (i === 0 && p.departed[0]) line = `✓ Left at ${t(p.departed[0])}`;
         html += `<div class="stop ${i === 0 && p.departed[0] ? 'done' : st} ${i === N - 1 ? 'last' : ''}" data-i="${i}">
-          <div class="num ${S[i].final ? 'final' : S[i].temple ? 'temple' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
+          <div class="num ${S[i].final ? 'final' : S[i].temple ? 'temple' : S[i].icon ? 'iconic' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
           <div>
             <div class="name">${esc(s.name)}${s.final ? ' <span class="final-chip">Ayyappa Temple</span>' : ''}</div>
             <div class="city">${esc(s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>

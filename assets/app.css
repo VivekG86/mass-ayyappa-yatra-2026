@@ -106,7 +106,11 @@ a { color: var(--saffron); }
 .stop.next .num { border-color: var(--saffron); color: var(--saffron); }
 .stop .name { font-weight: 600; font-size: 15px; }
 .num.start { font-size: 15px; }
-.num.final { width: 34px; height: 34px; margin-left: -3px; font-size: 17px; overflow: hidden; background: #fff7e0; border: 2px solid #d4a017; }
+.num.temple { font-size: 15px; border-color: #b5651d; }
+.stop.done .num.temple { background: var(--saffron-soft); border-color: var(--saffron); }
+.stop.here .num.temple { background: #e6f5ec; border-color: var(--green); }
+.num.final { width: 42px; height: 42px; margin-left: -7px; font-size: 22px; overflow: hidden; background: #fff3cc; border: 3px solid #c8900a; box-shadow: 0 0 0 3px rgba(212,160,23,.3); }
+.stop.done .num.final, .stop.here .num.final { background: #fff3cc; }
 .final-chip {
   display: inline-block; vertical-align: 2px; margin-left: 4px; font-size: 10px; font-weight: 700;
   text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #d4a017; padding: 2px 6px; border-radius: 4px;
@@ -124,15 +128,19 @@ a { color: var(--saffron); }
 /* ---------- map markers ---------- */
 .stop-pin.start { width: 34px; height: 34px; font-size: 18px; background: #fff; border-color: var(--saffron); }
 .stop-pin.start.done { background: var(--saffron-soft); }
+.stop-pin.temple { width: 34px; height: 34px; font-size: 18px; background: #fff; border-color: #b5651d; }
+.stop-pin.temple.done { background: var(--saffron-soft); border-color: var(--saffron); }
+.stop-pin.temple.here { background: #e6f5ec; border-color: var(--green); }
 .stop-pin.final {
-  width: 48px; height: 48px; font-size: 24px; overflow: hidden;
-  background: #fff7e0; border: 3px solid #d4a017; box-shadow: 0 0 0 4px rgba(212,160,23,.3), 0 2px 8px rgba(0,0,0,.35);
+  width: 66px; height: 66px; font-size: 36px; overflow: hidden;
+  background: #fff3cc; border: 5px solid #c8900a;
+  box-shadow: 0 0 0 5px rgba(212,160,23,.35), 0 0 18px 6px rgba(232,103,12,.45), 0 3px 10px rgba(0,0,0,.4);
 }
 .stop-pin.final img, .num.final img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .stop-pin.final.done, .stop-pin.final.here { border-color: var(--green); }
 .final-tag {
-  position: absolute; top: 52px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  background: #d4a017; color: #fff; font: 700 11px/1 -apple-system, sans-serif; padding: 4px 7px; border-radius: 6px;
+  position: absolute; top: 72px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: #d4a017; color: #fff; font: 800 13px/1 -apple-system, sans-serif; padding: 5px 9px; letter-spacing: .02em; border-radius: 6px;
   box-shadow: 0 1px 4px rgba(0,0,0,.3);
 }
 .stop-pin {

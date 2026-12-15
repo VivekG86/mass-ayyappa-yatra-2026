@@ -55,24 +55,26 @@
   const AYYAPPA = '<img src="assets/ayyappa.png" alt="Ayyappa" onerror="this.replaceWith(\'🛕\')">';
   const stopMarkers = S.map((s, i) => {
     if (i === N - 1) return null; // drop-off is the same place as the start
-    const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, ''), title: s.name, zIndexOffset: s.final ? 500 : 0 }).addTo(map);
+    const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, ''), title: s.name, zIndexOffset: s.final ? 500 : s.temple ? 100 : 0 }).addTo(map);
     m.bindPopup(popupHtml(i));
     return m;
   });
   function badge(i) {
     if (i === 0) return '🚌';
     if (S[i].final) return AYYAPPA;
+    if (S[i].temple) return '🛕';
     if (i === N - 1) return '⌂';
     return String(i);
   }
   function pinIcon(i, cls) {
     if (S[i].final) {
       return L.divIcon({ className: '', html: `<div class="stop-pin final ${cls}">${AYYAPPA}</div><div class="final-tag">Ayyappa Temple</div>`,
-        iconSize: [48, 48], iconAnchor: [24, 24] });
+        iconSize: [66, 66], iconAnchor: [33, 33] });
     }
-    const extra = i === 0 ? 'start' : '';
+    const extra = i === 0 ? 'start' : S[i].temple ? 'temple' : '';
+    const size = extra ? 34 : 26;
     return L.divIcon({ className: '', html: `<div class="stop-pin ${extra} ${cls}">${badge(i)}</div>`,
-      iconSize: i === 0 ? [34, 34] : [26, 26], iconAnchor: i === 0 ? [17, 17] : [13, 13] });
+      iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
   }
   function popupHtml(i) {
     const s = S[i];
@@ -226,7 +228,7 @@
         else if (st === 'next') line = 'Next stop';
         if (i === 0 && p.departed[0]) line = `✓ Left at ${t(p.departed[0])}`;
         html += `<div class="stop ${i === 0 && p.departed[0] ? 'done' : st} ${i === N - 1 ? 'last' : ''}" data-i="${i}">
-          <div class="num ${S[i].final ? 'final' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
+          <div class="num ${S[i].final ? 'final' : S[i].temple ? 'temple' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
           <div>
             <div class="name">${esc(s.name)}${s.final ? ' <span class="final-chip">Ayyappa Temple</span>' : ''}</div>
             <div class="city">${esc(s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>

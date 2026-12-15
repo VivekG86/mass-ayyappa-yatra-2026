@@ -50,15 +50,29 @@
   const trailLine = L.polyline([], { color: '#e8670c', weight: 5, opacity: 0.9 }).addTo(map);
   map.fitBounds(routeLine.getBounds(), { padding: [24, 24] });
 
+  // Ayyappa picture for the final destination: put your own image at assets/ayyappa.png.
+  // Until then (or if it fails to load) a temple symbol is shown instead.
+  const AYYAPPA = '<img src="assets/ayyappa.png" alt="Ayyappa" onerror="this.replaceWith(\'🛕\')">';
   const stopMarkers = S.map((s, i) => {
     if (i === N - 1) return null; // drop-off is the same place as the start
-    const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, '') , title: s.name }).addTo(map);
+    const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, ''), title: s.name, zIndexOffset: s.final ? 500 : 0 }).addTo(map);
     m.bindPopup(popupHtml(i));
     return m;
   });
+  function badge(i) {
+    if (i === 0) return '🚌';
+    if (S[i].final) return AYYAPPA;
+    if (i === N - 1) return '⌂';
+    return String(i);
+  }
   function pinIcon(i, cls) {
-    const label = i === 0 ? '⌂' : String(i);
-    return L.divIcon({ className: '', html: `<div class="stop-pin ${cls}">${label}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    if (S[i].final) {
+      return L.divIcon({ className: '', html: `<div class="stop-pin final ${cls}">${AYYAPPA}</div><div class="final-tag">Final destination</div>`,
+        iconSize: [48, 48], iconAnchor: [24, 24] });
+    }
+    const extra = i === 0 ? 'start' : '';
+    return L.divIcon({ className: '', html: `<div class="stop-pin ${extra} ${cls}">${badge(i)}</div>`,
+      iconSize: i === 0 ? [34, 34] : [26, 26], iconAnchor: i === 0 ? [17, 17] : [13, 13] });
   }
   function popupHtml(i) {
     const s = S[i];
@@ -212,9 +226,9 @@
         else if (st === 'next') line = 'Next stop';
         if (i === 0 && p.departed[0]) line = `✓ Left at ${t(p.departed[0])}`;
         html += `<div class="stop ${i === 0 && p.departed[0] ? 'done' : st} ${i === N - 1 ? 'last' : ''}" data-i="${i}">
-          <div class="num">${i === 0 || i === N - 1 ? '⌂' : i}</div>
+          <div class="num ${S[i].final ? 'final' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
           <div>
-            <div class="name">${esc(s.name)}</div>
+            <div class="name">${esc(s.name)}${s.final ? ' <span class="final-chip">Final destination</span>' : ''}</div>
             <div class="city">${esc(s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
             <div class="times">${times}</div>
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}

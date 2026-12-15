@@ -152,9 +152,9 @@
       $('nowHeadline').textContent = 'Yatra complete — Swamiye Saranam! 🙏';
       meta.push(`Back in Troy at <b>${Y.fmtTime(new Date(p.arrived[N - 1]).toISOString(), T.tz)}</b>`);
     } else if (!live) {
-      $('nowLabel').textContent = 'Starts ' + Y.fmtDay(T.pickup, T.tz);
-      $('nowHeadline').textContent = 'Pick-up ' + Y.fmtTime(T.pickup, T.tz) + ' · Depart ' + Y.fmtTime(S[0].depart, T.tz);
-      const ms = new Date(T.pickup) - Date.now();
+      $('nowLabel').textContent = 'Starts ' + Y.fmtDay(S[0].depart, T.tz);
+      $('nowHeadline').textContent = 'Depart ' + Y.fmtTime(S[0].depart, T.tz);
+      const ms = new Date(S[0].depart) - Date.now();
       if (ms > 0) meta.push(`<b>${countdown(ms)}</b> to go`);
       meta.push(`${N - 2} stops · ~${Math.round(TOTAL)} miles`);
     } else if (cur >= 0) {

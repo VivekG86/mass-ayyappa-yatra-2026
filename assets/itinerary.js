@@ -7,10 +7,9 @@ window.TRIP = {
   title: 'MASS Ayyappa Yatra 2026',
   subtitle: 'Troy → Pittsburgh → Maryland → Robbinsville → Troy',
   tz: 'America/New_York',
-  pickup: '2026-12-26T04:30:00-05:00',
   stops: [
     { name: 'Start — Troy', city: 'Troy, MI', lat: 42.6056, lng: -83.1499, radius: 4000,
-      depart: '2026-12-26T06:00:00-05:00', note: 'Pick-up 4:30 AM · load luggage & passengers', home: true },
+      depart: '2026-12-26T06:00:00-05:00', home: true },
     { name: 'Sri Parasakthi Amman Temple', temple: true, city: 'Pontiac, MI', address: '551 W Kennett Rd, Pontiac, MI 48340',
       lat: 42.66391, lng: -83.32097, radius: 350,
       arrive: '2026-12-26T06:45:00-05:00', depart: '2026-12-26T07:30:00-05:00' },

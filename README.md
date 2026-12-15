@@ -4,9 +4,9 @@ Everything here is free: no paid map keys, no server to run.
 
 | Page | Who opens it | What it does |
 |------|--------------|--------------|
-| `index.html` | Families, devotees, anyone with the link | Map with all stops, the road route, the van's live position and driven trail, and the itinerary with Visited / Here now / Next + ETA |
+| `index.html` | Families, devotees, anyone with the link | Map with all stops, the road route, the bus's live position and driven trail, the itinerary with Visited / Here now / Next + ETA, "Swamiye Saranam" emoji reactions and the blessings wall |
 | `tracker.html` | **One phone in the van** (plus a backup phone if you like) | Shares that phone's GPS location every ~20 s and marks stops as arrived/departed automatically |
-| `index.html?demo=1` | You, to try it out | Plays a sped-up simulated drive along the real route |
+| `index.html?demo=1` | You, to try it out | Plays a sped-up simulated drive along the real route, with pretend visitors sending reactions and blessings |
 
 **How it works.** The map is [Leaflet](https://leafletjs.com) with OpenStreetMap tiles (free, no key).
 The road route was calculated once and saved in `assets/route.js`. The van phone uses the browser's location
@@ -20,23 +20,17 @@ to every open map instantly. Viewers never share their own location; only the va
 3. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable.**
 4. **Project settings (⚙) → Your apps → Web (`</>`)**, register an app (no hosting needed), and copy the `firebaseConfig` values into `assets/config.js` (replace `null`).
    Make sure `databaseURL` is included; it is shown on the Realtime Database page.
-5. Publish the site (step 2 below), open `tracker.html` on the van phone, and copy the **tracker ID** shown at the bottom.
-6. **Realtime Database → Rules**: paste this, put in the tracker ID(s), and click **Publish**:
+5. **Realtime Database → Rules**: replace everything with the contents of [`database.rules.json`](database.rules.json) and click **Publish**.
+6. Publish the site (step 2 below), open `tracker.html` on the bus phone, and copy the **tracker ID** shown at the bottom.
+7. **Realtime Database → Data**: hover the top line, click **+**, and add a key `admins`. Under it add a child with the
+   tracker ID as the key and `true` as the value. Do the same for a backup phone if you have one.
 
-```json
-{
-  "rules": {
-    "trips": {
-      "mass2026": {
-        ".read": true,
-        ".write": "auth != null && (auth.uid === 'VAN_PHONE_TRACKER_ID' || auth.uid === 'BACKUP_PHONE_TRACKER_ID')"
-      }
-    }
-  }
-}
-```
+What the rules allow:
+- **Everyone** can watch the map, send emoji reactions and post on the blessings wall. Opening the site never shares their location.
+- **Only phones listed under `admins`** can send the bus location, mark stops, post "🚌 From the bus" updates and delete wall messages.
+  If an admin phone opens the main page, it sees a "Post as bus update" option and Delete buttons.
+- Wall messages are limited to 200 characters, and each visitor can post at most once every 15 seconds.
 
-Anyone can *watch* the map, but only those phones can *write* locations.
 The Firebase web config is not a secret, so it is fine to have it in the public site.
 The free plan (1 GB stored, 10 GB/month downloads) is far more than a 3-day trip needs.
 

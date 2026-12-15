@@ -52,7 +52,14 @@
 
   // Ayyappa picture for the Ayyappa temple stop: put your own image at assets/ayyappa.png.
   // Until then (or if it fails to load) a temple symbol is shown instead.
-  const AYYAPPA = '<img src="assets/ayyappa.png" alt="Ayyappa" onerror="this.replaceWith(\'🛕\')">';
+  let AYYAPPA = '🛕';
+  const ayyImg = new Image();
+  ayyImg.onload = () => {
+    AYYAPPA = '<img src="assets/ayyappa.png" alt="Ayyappa">';
+    stopMarkers.forEach((m, i) => m && S[i].final && m.setIcon(pinIcon(i, '')));
+    render();
+  };
+  ayyImg.src = 'assets/ayyappa.png';
   const stopMarkers = S.map((s, i) => {
     if (i === N - 1) return null; // drop-off is the same place as the start
     const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, ''), title: s.name, zIndexOffset: s.final ? 500 : s.temple ? 100 : 0 }).addTo(map);

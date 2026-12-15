@@ -21,7 +21,10 @@
   </header>
 
   <div class="layout">
-    <div id="map" aria-label="Map of the yatra route"></div>
+    <div class="mapwrap">
+      <div id="map" aria-label="Map of the yatra route"></div>
+      <div id="floaters" aria-hidden="true"></div>
+    </div>
     <aside class="panel">
       <section class="now">
         <div class="label" id="nowLabel">Status</div>
@@ -32,10 +35,48 @@
           <button id="fitBtn" class="chip-btn" type="button">Whole route</button>
         </div>
       </section>
-      <div id="notice"></div>
-      <div id="timeline"></div>
+
+      <section class="react" aria-label="Send a prayer">
+        <button class="saranam" type="button" data-e="🙏">🙏 Swamiye Saranam</button>
+        <div class="emojis">
+          <button type="button" data-e="🕉️" aria-label="Om">🕉️</button>
+          <button type="button" data-e="🪔" aria-label="Lamp">🪔</button>
+          <button type="button" data-e="🌺" aria-label="Flower">🌺</button>
+          <button type="button" data-e="🔥" aria-label="Fire">🔥</button>
+          <button type="button" data-e="❤️" aria-label="Love">❤️</button>
+        </div>
+        <div class="react-count" id="reactCount"></div>
+      </section>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="itin" class="on">Itinerary</button>
+        <button type="button" role="tab" data-tab="wall">Blessings <span id="wallBadge"></span></button>
+      </div>
+
+      <div id="tab-itin">
+        <div id="notice"></div>
+        <div id="timeline"></div>
+      </div>
+
+      <div id="tab-wall" hidden>
+        <form id="wallForm" class="wall-form" autocomplete="off">
+          <div class="who" id="whoRow">
+            <input id="wName" maxlength="30" placeholder="Your name" required>
+            <input id="wCity" maxlength="30" placeholder="City (optional)">
+          </div>
+          <div class="who-saved" id="whoSaved" hidden>Posting as <b id="whoName"></b> · <a href="#" id="whoEdit">change</a></div>
+          <textarea id="wText" maxlength="200" rows="2" placeholder="Send a blessing to the yatra team 🙏" required></textarea>
+          <div class="wall-actions">
+            <label id="busToggle" hidden><input type="checkbox" id="wBus"> Post as 🚌 bus update</label>
+            <span class="chars" id="wChars">0/200</span>
+            <button type="submit" class="send">Send</button>
+          </div>
+          <div class="wall-err" id="wErr"></div>
+        </form>
+        <div id="wallList"></div>
+      </div>
       <div class="foot">
-        Times are US Eastern and approximate. Location is shared from the yatra van's phone while the trip is on.
+        Times are US Eastern and approximate. Location is shared only from the yatra bus phone; opening this page never shares yours.
         Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
       </div>
     </aside>
@@ -43,11 +84,13 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="assets/config.js"></script>
   <script src="assets/itinerary.js"></script>
   <script src="assets/route.js"></script>
   <script src="assets/common.js"></script>
   <script src="assets/viewer.js"></script>
+  <script src="assets/social.js"></script>
 </body>
 </html>

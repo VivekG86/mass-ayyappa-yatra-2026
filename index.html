@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MASS Ayyappa Yatra 2026 — Live Tracking</title>
+  <meta name="description" content="Follow the MASS Ayyappa Yatra van live on the map, with the full temple itinerary.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="om">🕉️</div>
+    <div>
+      <h1>MASS Ayyappa Yatra 2026</h1>
+      <div class="sub">Swamiye Saranam Ayyappa · Dec 26 – 28</div>
+    </div>
+    <div class="spacer"></div>
+    <span id="livePill" class="pill"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+    <button id="shareBtn" class="btn-ghost" type="button">Share</button>
+  </header>
+
+  <div class="layout">
+    <div id="map" aria-label="Map of the yatra route"></div>
+    <aside class="panel">
+      <section class="now">
+        <div class="label" id="nowLabel">Status</div>
+        <div class="headline" id="nowHeadline">Loading…</div>
+        <div class="meta" id="nowMeta"></div>
+        <div class="bar"><i id="tripBar"></i></div>
+        <div class="tools">
+          <button id="followBtn" class="chip-btn on" type="button">Follow van</button>
+          <button id="fitBtn" class="chip-btn" type="button">Whole route</button>
+        </div>
+      </section>
+      <div id="notice"></div>
+      <div id="timeline"></div>
+      <div class="foot">
+        Times are US Eastern and approximate. Location is shared from the yatra van's phone while the trip is on.
+        Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="assets/config.js"></script>
+  <script src="assets/itinerary.js"></script>
+  <script src="assets/route.js"></script>
+  <script src="assets/common.js"></script>
+  <script src="assets/viewer.js"></script>
+</body>
+</html>

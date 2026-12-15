@@ -32,7 +32,7 @@ window.TRIP = {
     { name: 'Sri Siva Vishnu Temple (SSVT)', city: 'Lanham, MD', address: '6905 Cipriano Rd, Lanham, MD 20706',
       lat: 38.96701, lng: -76.85880, radius: 250,
       arrive: '2026-12-27T08:30:00-05:00', depart: '2026-12-27T14:30:00-05:00',
-      final: true, note: 'Final destination — Swamiye Saranam Ayyappa' },
+      final: true, note: 'Swamiye Saranam Ayyappa' },
     { name: 'BAPS Swaminarayan Akshardham', city: 'Robbinsville, NJ', address: '112 N Main St, Robbinsville Twp, NJ 08561',
       lat: 40.25467, lng: -74.57772, radius: 600,
       arrive: '2026-12-27T18:30:00-05:00', depart: '2026-12-27T20:30:00-05:00',

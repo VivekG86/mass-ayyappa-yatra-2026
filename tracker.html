@@ -45,6 +45,31 @@
       <div class="row"><button id="undoBtn" class="btn" type="button">Undo last mark</button></div>
     </div>
 
+    <div class="card" id="editCard">
+      <h2>Edit times</h2>
+      <p class="small">Changes show on everyone's map right away. Times are US Eastern.</p>
+
+      <div class="shift">
+        <div class="shift-title">Running late or early?</div>
+        <div class="shift-row">
+          <select id="shiftDir">
+            <option value="1">Late by</option>
+            <option value="-1">Early by</option>
+          </select>
+          <input id="shiftMin" type="number" inputmode="numeric" min="5" max="600" step="5" value="30" aria-label="Minutes">
+          <span>min, from</span>
+          <select id="shiftFrom" aria-label="From stop"></select>
+        </div>
+        <div class="row">
+          <button id="shiftBtn" class="btn primary" type="button">Shift planned times</button>
+          <button id="resetPlanBtn" class="btn" type="button">Reset to original plan</button>
+        </div>
+      </div>
+
+      <div id="stopEditors"></div>
+      <p class="small" id="editMsg"></p>
+    </div>
+
     <div class="card">
       <h2>One-time setup</h2>
       <p class="small">This phone's tracker ID (add it under <b>admins</b> in the Firebase database, see README):</p>

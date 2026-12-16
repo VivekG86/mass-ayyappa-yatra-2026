@@ -55,6 +55,20 @@ Share `https://…/` in the WhatsApp group. Keep the `tracker.html` link to the 
 - Stops are marked when the van comes within a few hundred metres. Use **Arrived / Left / Undo** to correct them.
 - At the hotel overnight you can tap **Stop sharing**. Tap Start again in the morning.
 
+### Fixing times from the bus phone (Edit times)
+
+At the bottom of `tracker.html`, **Edit times** lets the bus phones change times, and everyone's map updates right away:
+
+- **Running late or early?** Choose "Late by 45 min, from Sri Venkateswara Temple" and tap **Shift planned times**.
+  That stop and every stop after it move by 45 minutes. **Reset to original plan** undoes all planned-time changes.
+- **One stop:** tap a stop to open it.
+  - **Actual Arrived / Left** are the real times. Change them if a stop was marked at the wrong time, or tap **Clear** to remove a mark.
+  - **Planned Arrive / Depart** change just that stop's schedule.
+  - Tap **Save**. Stops with changed planned times show "updated" on the public map.
+
+All times are US Eastern, even if the phone is set to another time zone.
+To try it without Firebase, open `tracker.html?demo=1` and `index.html?demo=1` side by side in the same browser.
+
 **Backup (also free):** a trip leader can also share their location in Google Maps (Share location → Until you turn this off)
 with a few family members. That keeps working in the background and is a good safety net next to the website.
 

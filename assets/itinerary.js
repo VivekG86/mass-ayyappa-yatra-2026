@@ -7,6 +7,7 @@ window.TRIP = {
   title: 'MASS Ayyappa Yatra 2026',
   subtitle: 'Troy → Pittsburgh → Maryland → Robbinsville → Troy',
   tz: 'America/New_York',
+  utcOffset: '-05:00', // EST for the whole trip (Dec 26–28)
   stops: [
     { name: 'Start — Troy', city: 'Troy, MI', lat: 42.6056, lng: -83.1499, radius: 4000,
       depart: '2026-12-26T06:00:00-05:00', home: true },

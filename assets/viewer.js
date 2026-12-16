@@ -63,7 +63,7 @@
   const stopMarkers = S.map((s, i) => {
     if (i === N - 1) return null; // drop-off is the same place as the start
     const m = L.marker([s.lat, s.lng], { icon: pinIcon(i, ''), title: s.name, zIndexOffset: s.final ? 500 : s.temple ? 100 : 0 }).addTo(map);
-    m.bindPopup(popupHtml(i));
+    m.bindPopup(() => popupHtml(i));
     return m;
   });
   function badge(i) {
@@ -227,7 +227,8 @@
       html += `<div class="day"><h2>Day ${dayNo} · ${day}</h2>`;
       for (const i of list) {
         const s = S[i], st = status(i, cur, nx);
-        const times = [s.arrive && 'Arrive ' + Y.fmtTime(s.arrive, T.tz), s.depart && 'Depart ' + Y.fmtTime(s.depart, T.tz)].filter(Boolean).join(' · ');
+        const times = [s.arrive && 'Arrive ' + Y.fmtTime(s.arrive, T.tz), s.depart && 'Depart ' + Y.fmtTime(s.depart, T.tz)].filter(Boolean).join(' · ')
+          + (s.changed ? '<span class="upd">updated</span>' : '');
         let line = '';
         const t = (ts) => Y.fmtTime(new Date(ts).toISOString(), T.tz);
         if (st === 'here') line = i === 0 ? '● Getting ready to leave' : `● Here now · since ${t(p.arrived[i])}`;
@@ -276,6 +277,7 @@
     const ref = firebase.database().ref('trips/' + T.id);
     ref.child('live').on('value', (snap) => { state.live = snap.val(); render(); });
     ref.child('progress').on('value', (snap) => { state.progress = Y.normalize(snap.val()); render(); });
+    ref.child('schedule').on('value', (snap) => { Y.applySchedule(S, snap.val()); render(); });
     ref.child('trail').limitToLast(4000).on('child_added', (snap) => {
       const v = snap.val();
       state.trail.push([v.lat, v.lng]);
@@ -288,6 +290,10 @@
 
   // Simulated drive along the real route (sped up) — used by ?demo=1.
   function startDemo() {
+    // planned-time edits made on tracker.html?demo=1 in this browser
+    const loadEdits = () => { Y.applySchedule(S, (JSON.parse(localStorage.getItem('yatra-demo-edits') || '{}')).schedule); render(); };
+    loadEdits();
+    window.addEventListener('storage', (e) => { if (e.key === 'yatra-demo-edits') loadEdits(); });
     let d = 0, pause = 8, stopPtr = 1;
     const STEP = 3.5; // miles per tick
     state.progress = Y.normalize({ arrived: { 0: Date.now() } });

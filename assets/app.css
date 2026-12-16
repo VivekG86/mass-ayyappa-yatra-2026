@@ -275,3 +275,35 @@ code.uid { display: block; padding: 8px; background: #f2ede7; border-radius: 8px
 }
 .wall-form input[type="checkbox"] { width: auto; padding: 0; margin: 0 4px 0 0; vertical-align: -2px; accent-color: var(--saffron); }
 .wall-actions label { display: inline-flex; align-items: center; color: var(--ink); font-weight: 600; }
+
+/* ---------- tracker: edit times ---------- */
+.btn.primary { background: var(--saffron); color: #fff; border-color: var(--saffron); }
+.shift { background: var(--saffron-soft); border-radius: 10px; padding: 12px; margin: 10px 0 14px; }
+.shift-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.shift-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 10px; }
+.shift-row select, .shift-row input, .ed input {
+  font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff;
+}
+.shift-row input { width: 72px; }
+.shift-row select#shiftFrom { flex: 1; min-width: 160px; }
+details.ed { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; }
+details.ed > summary {
+  list-style: none; cursor: pointer; padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px;
+}
+details.ed > summary::-webkit-details-marker { display: none; }
+details.ed > summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+details.ed[open] > summary::after { content: "▴"; }
+details.ed .st { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+details.ed .st.done { color: var(--saffron); }
+details.ed .st.here { color: var(--green); }
+details.ed .body { padding: 0 12px 12px; }
+.ed .grp { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0 6px; }
+.ed .f { display: grid; grid-template-columns: 70px 1fr auto; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 14px; }
+.ed .f input { width: 100%; min-width: 0; }
+.ed .clr { border: 0; background: none; color: var(--red); font-size: 13px; padding: 4px; }
+.ed .save { margin-top: 6px; width: 100%; }
+.ed .changed { font-size: 11px; font-weight: 700; color: var(--amber); }
+.ok-msg { color: var(--green); }
+
+/* updated planned time on the public map */
+.upd { font-size: 11px; font-weight: 700; color: var(--amber); margin-left: 4px; }

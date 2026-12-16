@@ -68,5 +68,31 @@
     return false;
   }
 
-  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, currentStop, nextStop, autoProgress };
+  // <input type="datetime-local"> values, always in trip time (US Eastern), whatever the phone's own time zone.
+  function toInput(ms, tz) {
+    if (ms == null) return '';
+    const p = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; });
+    return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+  }
+  function fromInput(v, offset) {
+    if (!v) return null;
+    const ms = Date.parse(v + ':00' + offset);
+    return isNaN(ms) ? null : ms;
+  }
+
+  // Planned-time overrides edited from the tracker: schedule = { i: { arrive: ms, depart: ms } }.
+  // Copies the original plan once, then rewrites stop.arrive/depart (ISO strings) from it.
+  function applySchedule(stops, sched) {
+    stops.forEach((s, i) => {
+      if (!s._orig) s._orig = { arrive: s.arrive, depart: s.depart };
+      const o = (sched && sched[i]) || {};
+      s.arrive = o.arrive != null ? new Date(o.arrive).toISOString() : s._orig.arrive;
+      s.depart = o.depart != null ? new Date(o.depart).toISOString() : s._orig.depart;
+      s.changed = o.arrive != null || o.depart != null;
+    });
+  }
+
+  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule };
 })();

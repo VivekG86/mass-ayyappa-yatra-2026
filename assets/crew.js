@@ -626,7 +626,7 @@
         ${sponsorsHtml(f)}
         ${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}
         <div class="small ${isClosed ? 'warn' : ''}">${f.by ? (isClosed ? 'Orders closed ' : 'Choose by ') + dayT(f.by) : ''}</div>
-        ${rows.length ? `<h3 class="grp-h">Your choice</h3>${rows.map(personRow).join('')}` : '<p class="small">Pick who uses this phone (Bus time tab) to choose food.</p>'}
+        ${rows.length ? `<h3 class="grp-h">Your choice</h3>${rows.map(personRow).join('')}` : '<p class="small">Use “Choose for someone else” below to enter or change a swami\'s choice.</p>'}
         ${others.length ? `<select class="order-for" data-i="${i}"><option value="">+ Choose for someone else…</option>${others.map(([pid, p]) => `<option value="${pid}">${esc(p.n)}</option>`).join('')}</select>` : ''}
         <h3 class="grp-h">Order so far</h3>
         <div class="tot">${its.map(([k, it]) => `<div><span>${esc(it.n)}</span><b>${count[k] || 0}</b></div>`).join('')}

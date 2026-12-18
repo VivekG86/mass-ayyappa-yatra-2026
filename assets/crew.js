@@ -87,12 +87,25 @@
   // profiles/{uid} = {f, l, ts}: readable by that phone and by coordinators only.
   const cleanName = (s) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 30);
   const words = (s) => String(s || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
-  // the one person on the list whose name has both the first and the last name in it
+  // The person on the list that best fits the name: the first OR the last name is enough, and a part of a
+  // name counts too ("Murali" fits "Muralidharan"). Whole words score more than parts, both names more than one.
+  // Only a single clear best fit is used; a tie is left for the traveller to pick under "who uses this phone".
   function matchPerson(nm, peopleObj) {
-    const f = words(nm.f)[0], l = words(nm.l).slice(-1)[0];
-    if (!f || !l) return null;
-    const hits = Object.entries(peopleObj || {}).filter(([, p]) => p && p.n && (() => { const w = words(p.n); return w.includes(f) && w.includes(l); })());
-    return hits.length === 1 ? hits[0][0] : null;
+    const mine = [...new Set([...words(nm.f), ...words(nm.l)])].filter((w) => w.length >= 2);
+    if (!mine.length) return null;
+    const score = (name) => {
+      const theirs = words(name);
+      let sc = 0;
+      for (const w of mine) {
+        if (theirs.includes(w)) sc += 3; // whole word
+        else if (w.length >= 3 && theirs.some((t) => t.startsWith(w) || (t.length >= 3 && w.startsWith(t)))) sc += 1; // part of a word
+      }
+      return sc;
+    };
+    const ranked = Object.entries(peopleObj || {}).filter(([, p]) => p && p.n)
+      .map(([pid, p]) => [pid, score(p.n)]).filter(([, sc]) => sc > 0).sort((a, b) => b[1] - a[1]);
+    if (!ranked.length || (ranked[1] && ranked[1][1] === ranked[0][1])) return null;
+    return ranked[0][0];
   }
   async function saveProfile(nm) {
     await store.set('profiles/' + st.uid, { f: nm.f, l: nm.l, ts: Date.now() });

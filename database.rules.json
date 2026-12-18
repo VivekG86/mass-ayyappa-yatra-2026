@@ -110,6 +110,27 @@
             "$pid": {
               ".validate": "newData.val() === true && root.child('trips/mass2026/people').child($pid).exists()"
             }
+          },
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())"
+        },
+        "profiles": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
+            ".validate": "newData.hasChildren(['f', 'l', 'ts'])",
+            "f": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+            },
+            "l": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+            },
+            "ts": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "places": {

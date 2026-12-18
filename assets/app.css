@@ -562,3 +562,12 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 .food-menu li { margin: 2px 0; }
 .warn-inline { color: #c0392b; }
 #alarmSnooze { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }
+
+/* ---------- name on the start screen ---------- */
+.gate-form { flex-direction: column; }
+.gate-form input, #nameForm input { width: 100%; font: inherit; font-size: 17px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.gate-card .gate-form input[name="first"], .gate-card .gate-form input[name="last"] { text-align: left; letter-spacing: 0; }
+.signed { font-size: 12px; margin-left: 4px; }
+.app-users { margin-top: 8px; }
+.app-users summary { cursor: pointer; font-weight: 700; }
+.app-users .small { margin-top: 4px; }

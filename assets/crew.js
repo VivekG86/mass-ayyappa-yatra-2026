@@ -23,6 +23,8 @@
     uid: null, admin: false, member: !!cache.member, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
     places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
+    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {},
+    me: (() => { try { return JSON.parse(localStorage.getItem('yatra-me')); } catch (e) { return null; } })(),
   };
   const listeners = [];
   Y.crew = {
@@ -48,7 +50,7 @@
         cache.member = st.member;
         saveCache();
         Y.setRole(st.admin ? 'admin' : st.member ? 'swami' : 'guest');
-        if (st.member) subscribeCrew();
+        if (st.member) { subscribeCrew(); checkProfile(); }
         changed();
       }, () => { st.member = st.admin; Y.setRole(st.admin ? 'admin' : 'guest'); if (st.admin) subscribeCrew(); changed(); });
     }).catch((e) => console.warn('sign-in failed', e));
@@ -58,7 +60,7 @@
     if (subscribed) return;
     subscribed = true;
     // right after joining, the server may not have the code yet: a refused read is retried a few times
-    const keep = (k, transform, tries = 0) => store.on(k === 'mine' ? 'claims/' + st.uid : k, (v) => {
+    const keep = (k, transform, tries = 0) => store.on(k === 'mine' ? 'claims/' + st.uid : k === 'claimsAll' ? 'claims' : k, (v) => {
       st[k] = transform ? transform(v) : v || {};
       cache[k] = st[k];
       saveCache();
@@ -72,7 +74,7 @@
     keep('att');
     keep('food');
     keep('places');
-    if (st.admin) keep('phones'); // coordinators only
+    if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); } // coordinators only
     keep('orders');
   }
 
@@ -80,6 +82,44 @@
     .sort((a, b) => (a[1].o ?? 0) - (b[1].o ?? 0) || a[1].n.localeCompare(b[1].n));
   const mineValid = () => st.mine.filter((p) => st.people[p]);
   const canEdit = (pid) => st.admin || st.mine.includes(pid);
+
+  // ---------- the traveller's name (asked with the trip code) ----------
+  // profiles/{uid} = {f, l, ts}: readable by that phone and by coordinators only.
+  const cleanName = (s) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+  const words = (s) => String(s || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+  // the one person on the list whose name has both the first and the last name in it
+  function matchPerson(nm, peopleObj) {
+    const f = words(nm.f)[0], l = words(nm.l).slice(-1)[0];
+    if (!f || !l) return null;
+    const hits = Object.entries(peopleObj || {}).filter(([, p]) => p && p.n && (() => { const w = words(p.n); return w.includes(f) && w.includes(l); })());
+    return hits.length === 1 ? hits[0][0] : null;
+  }
+  async function saveProfile(nm) {
+    await store.set('profiles/' + st.uid, { f: nm.f, l: nm.l, ts: Date.now() });
+    st.me = nm;
+    localStorage.setItem('yatra-me', JSON.stringify(nm));
+    // tick "who uses this phone" for them when the name clearly matches one traveller
+    const claimed = await store.get('claims/' + st.uid).catch(() => null);
+    if (claimed && Object.keys(claimed).length) return;
+    const pid = matchPerson(nm, await store.get('people').catch(() => null));
+    if (pid) await store.set('claims/' + st.uid, { [pid]: true }).catch(() => {});
+  }
+  let profileChecked = false;
+  function checkProfile() {
+    if (profileChecked) return;
+    profileChecked = true;
+    store.get('profiles/' + st.uid).then((p) => {
+      if (p) { st.me = { f: p.f, l: p.l }; return; }
+      $('nameAsk').hidden = false;
+    }).catch(() => {});
+  }
+  $('nameForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, nm = { f: cleanName(f.first.value), l: cleanName(f.last.value) };
+    if (!nm.f || !nm.l) { $('nameErr').textContent = 'Please enter your first and last name.'; return; }
+    saveProfile(nm).then(() => { $('nameAsk').hidden = true; Y.toast(`Thank you, ${nm.f} Swamy 🙏`); })
+      .catch((err) => { $('nameErr').textContent = 'Could not save: ' + err.message; });
+  });
 
   // ---------- join / who uses this phone ----------
   function joinHtml(compact) {
@@ -122,6 +162,8 @@
     const code = f.code.value.trim().toUpperCase();
     const errEl = f.parentElement.querySelector('[data-join-err]');
     errEl.textContent = '';
+    const nm = f.first ? { f: cleanName(f.first.value), l: cleanName(f.last.value) } : null;
+    if (nm && (!nm.f || !nm.l)) { errEl.textContent = 'Please enter your first and last name.'; return; }
     const wrong = (err) => {
       errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;
     };
@@ -132,8 +174,9 @@
       Y.setRole('swami');
       subscribeCrew();
       changed();
-      Y.toast('Welcome, Swamy 🙏');
-    }).catch(() => store.set('coords/' + st.uid, code).then(() => {
+      Y.toast(nm ? `Welcome, ${nm.f} Swamy 🙏` : 'Welcome, Swamy 🙏');
+      if (nm) saveProfile(nm).catch(() => {});
+    }).catch(() => store.set('coords/' + st.uid, code).then(() => (nm ? saveProfile(nm).catch(() => {}) : null)).then(() => {
       Y.toast('This phone is now a coordinator ✓');
       localStorage.setItem('yatra-role', 'admin');
       setTimeout(() => location.reload(), 800); // reload so every screen picks up coordinator access
@@ -243,6 +286,7 @@
     if (document.activeElement !== rtIn && !rtIn.dataset.touched) {
       rtIn.value = bbOn ? new Date(bb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: T.tz }) : '';
     }
+    const usersOpen = !!box.querySelector('.app-users[open]');
     box.querySelector('.roll-stats').innerHTML = `
       <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
       <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
@@ -255,13 +299,27 @@
     if (hadFocus && !reorder) { const f = tools.querySelector('.find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
     const match = (p) => !q || p.n.toLowerCase().includes(q.toLowerCase());
     const ph = st.phones || {};
+    // who is on the app: a phone that ticked this person (matched by name or chosen under "who uses this phone")
+    const onApp = {};
+    Object.entries(st.claimsAll || {}).forEach(([uid, c]) => Object.keys(c || {}).forEach((pid) => {
+      const pr = st.profiles[uid];
+      (onApp[pid] = onApp[pid] || []).push(pr ? `${pr.f} ${pr.l}` : 'a phone');
+    }));
+    const covered = list.filter(([pid]) => onApp[pid]);
+    const notYet = list.filter(([pid]) => !onApp[pid]).map(([, p]) => p.n);
+    const unmatched = Object.entries(st.profiles || {}).filter(([uid]) => !Object.keys((st.claimsAll || {})[uid] || {}).length)
+      .map(([, pr]) => `${pr.f} ${pr.l}`);
+    box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 ${covered.length} of ${list.length} on the app · ${Object.keys(st.profiles || {}).length} sign-ins</summary>
+      ${notYet.length ? `<div class="small"><b>Not on the app yet (${notYet.length}):</b> ${notYet.map(esc).join(', ')}</div>` : '<div class="small">Everyone is on the app 🙏</div>'}
+      ${unmatched.length ? `<div class="small"><b>Signed in, name not on the list (${unmatched.length}):</b> ${unmatched.map(esc).join(', ')}</div>` : ''}
+    </details>`);
     const tel = (n) => String(n).replace(/[^\d+]/g, '');
     const wa = (n) => { const d = tel(n).replace(/^\+/, ''); return d.length === 10 ? '1' + d : d; }; // US numbers without +1
     box.querySelector('.plist').innerHTML = list.map(([pid, p], idx) => reorder
       ? `<div class="person ro reo" data-pid="${pid}"><span class="num">${idx + 1}</span><span class="pn">${esc(p.n)}</span>
           <span class="mv"><button type="button" data-mv="-1" ${idx ? '' : 'disabled'} aria-label="Move up">▲</button><button type="button" data-mv="1" ${idx < list.length - 1 ? '' : 'disabled'} aria-label="Move down">▼</button></span></div>`
       : `<div class="prow" ${match(p) ? '' : 'hidden'}><button type="button" class="person ${att[pid] ? 'on' : ''}" data-pid="${pid}">
-          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>
+          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}${onApp[pid] ? `<span class="signed" title="On the app: ${esc(onApp[pid].join(', '))}">📱</span>` : ''}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>
           ${ph[pid] ? `<a class="pc" href="tel:${esc(tel(ph[pid]))}" aria-label="Call ${esc(p.n)}">📞</a><a class="pc wa" href="https://wa.me/${esc(wa(ph[pid]))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(p.n)}">💬</a>` : ''}</div>`).join('');
     if (!box.querySelector('.combo-list').hidden) showPlaces();
   }

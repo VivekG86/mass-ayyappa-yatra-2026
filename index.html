@@ -35,14 +35,28 @@
     <div class="card gate-card">
       <div class="gate-om">🕉️</div>
       <h2>Swamiye Saranam Ayyappa</h2>
-      <p class="small">Enter the trip code from the yatra WhatsApp group to open the app.</p>
-      <form class="join-form" data-join>
+      <p class="small">Enter your name and the trip code from the yatra WhatsApp group to open the app.</p>
+      <form class="join-form gate-form" data-join>
+        <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name" required>
+        <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name" required>
         <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
         <button class="btn primary" type="submit">Open</button>
       </form>
       <p class="warn" data-join-err></p>
     </div>
   </section>
+
+  <!-- phones that joined before names were asked: asked once -->
+  <div id="nameAsk" class="sheet-wrap" hidden>
+    <form class="sheet" id="nameForm">
+      <h3>Your name</h3>
+      <p class="small">So the coordinators know who is using the app.</p>
+      <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name" required>
+      <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name" required>
+      <p class="warn" id="nameErr"></p>
+      <button class="btn primary" type="submit">Save</button>
+    </form>
+  </div>
 
   <div class="layout view" id="view-trip" hidden>
     <div class="mapwrap">

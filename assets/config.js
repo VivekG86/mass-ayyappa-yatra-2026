@@ -1,5 +1,5 @@
 // Paste your free Firebase web-app config here (see README.md, "Set up live tracking").
-// While this is null the app still shows the map and itinerary; tracking, roll call, food and alarms stay off.
+// While this is null the app still shows the map and itinerary; tracking, attendance, food and alarms stay off.
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyC8J8MFbb6Ug0YkWeCsu2-aKEkU0f4Kh3s",
   authDomain: "mass-yatra.firebaseapp.com",

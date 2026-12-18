@@ -13,7 +13,7 @@
 <body>
   <header class="top">
     <div class="om">🚐</div>
-    <div><h1>Yatra coordinator</h1><div class="sub">Location, times, roll call list, food and alerts</div></div>
+    <div><h1>Yatra coordinator</h1><div class="sub">Location, times, attendance list, food and alerts</div></div>
   </header>
   <nav class="trk-nav">
     <a href="#loc">Location</a><a href="#callCard">Call back</a><a href="#editCard">Times</a><a href="#peopleCard">People</a><a href="#foodCard">Food</a><a href="#codeCard">Trip code</a>
@@ -98,7 +98,7 @@
 
     <div class="card" id="peopleCard">
       <h2>People on the trip</h2>
-      <p class="small">One name per line, in seat or family order. Used for roll call and food orders. Renaming keeps a person's check-ins only if the name stays the same.</p>
+      <p class="small">One name per line, in the order the attendance list shows them (coordinators can also change the order in the app). Used for attendance and food orders. Renaming keeps a person's check-ins only if the name stays the same.</p>
       <textarea id="peopleText" rows="10" placeholder="Arun Kumar&#10;Bala Subramanian&#10;…"></textarea>
       <div class="row"><button id="peopleSave" class="btn primary" type="button">Save list</button></div>
       <p class="small" id="peopleMsg"></p>
@@ -113,7 +113,7 @@
 
     <div class="card" id="codeCard">
       <h2>Trip code</h2>
-      <p class="small">Travellers enter this once to see roll call and food. Share it only in the yatra WhatsApp group.</p>
+      <p class="small">Travellers enter this once to see attendance and food. Share it only in the yatra WhatsApp group.</p>
       <div class="row"><input id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="e.g. SARANAM26"><button id="codeSave" class="btn primary" type="button">Save code</button></div>
       <p class="small" id="codeMsg"></p>
     </div>

@@ -4,7 +4,7 @@
   const views = ['roll', 'trip', 'bus', 'food'];
   const HOME = 'roll'; // the screen the app opens on
 
-  // ---------- views (#trip, #bus, #food; Roll call is the home screen) ----------
+  // ---------- views (#trip, #bus, #food; Attendance is the home screen) ----------
   function show(v) {
     if (!views.includes(v)) v = HOME;
     views.forEach((x) => { $('view-' + x).hidden = x !== v; });

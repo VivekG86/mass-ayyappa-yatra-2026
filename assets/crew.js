@@ -1,9 +1,10 @@
-// Traveller features: join with the trip code, "who uses this phone", roll call and food orders.
+// Traveller features: join with the trip code, "who uses this phone", attendance and food orders.
 // Data (trips/<id>/...):
 //   people/{pid}: {n: name, o: order}            set by coordinators
 //   members/{uid}: "<trip code>"                  written once when a phone joins
 //   claims/{uid}/{pid}: true                      the people who use this phone
-//   att/{stop}/{pid}: ms                          on the bus when leaving that stop
+//   places/{id}: {n, ts}                          extra attendance places added on the day
+//   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
 //   food/{stop}: {sponsor, note, by: ms, items: {id: {n, o}}}
 //   orders/{stop}/{pid}: {itemId: 1, ...} or {none: 1}
 (function () {
@@ -21,7 +22,7 @@
   const st = {
     uid: null, admin: false, member: !!cache.member, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
-    progress: Y.normalize(cache.progress), rollStop: null, extra: {},
+    places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
   };
   const listeners = [];
   Y.crew = {
@@ -64,6 +65,7 @@
     keep('mine', (v) => Object.keys(v || {}));
     keep('att');
     keep('food');
+    keep('places');
     keep('orders');
   }
 
@@ -76,11 +78,11 @@
   function joinHtml(compact) {
     if (store.mode === 'off') {
       return `<div class="card join"><h2>For travellers on the bus</h2>
-        <p class="small">Roll call, food orders and bus-time alarms switch on once the coordinators set up the free database (see README).</p></div>`;
+        <p class="small">Attendance, food orders and bus-time alarms switch on once the coordinators set up the free database (see README).</p></div>`;
     }
     if (!st.member) {
       return `<div class="card join"><h2>Travelling on the bus?</h2>
-        <p class="small">Enter the trip code from the yatra WhatsApp group to see roll call and food orders.</p>
+        <p class="small">Enter the trip code from the yatra WhatsApp group to see attendance and food orders.</p>
         <form class="join-form" data-join>
           <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
           <button class="btn primary" type="submit">Join</button>
@@ -141,14 +143,31 @@
     else if (t.matches('[data-who-cancel]')) { st.editingMine = false; st.pick = null; changed(); }
   });
 
-  // ---------- roll call ----------
-  function defaultRollStop() {
+  // ---------- attendance ----------
+  // A place is an itinerary stop ("0", "1", …) or one added on the day (places/{id}: {n, ts}).
+  // Attendance is kept per place: att/{place}/{pid} = time ticked. Anyone with the trip code can tick any name.
+  const PLACE_KEY = 'yatra-place';
+  const placeList = () => {
+    const stops = S.slice(0, N - 1).map((s, i) => [String(i), s.name]);
+    const extra = Object.entries(st.places || {}).filter(([, p]) => p && p.n).sort((a, b) => (a[1].ts || 0) - (b[1].ts || 0)).map(([k, p]) => [k, p.n]);
+    return stops.concat(extra);
+  };
+  function defaultPlace() {
+    try { // the place this phone chose in the last few hours
+      const v = JSON.parse(localStorage.getItem(PLACE_KEY));
+      if (v && Date.now() - v.at < 6 * 3600000 && placeList().some(([k]) => k === v.k)) return v.k;
+    } catch (e) { /* ignore */ }
     const p = st.progress, cur = Y.currentStop(p, N), nx = Y.nextStop(p, N);
-    if (st.boardBy && Date.now() < st.boardBy.at + 30 * 60000) return st.boardBy.i; // the stop we are about to leave
-    if (cur >= 0) return cur;
-    if (nx > 0) return nx;
-    if (nx === -1) return N - 2;
-    return 0;
+    if (st.boardBy && Date.now() < st.boardBy.at + 30 * 60000) return String(st.boardBy.i); // the stop we are about to leave
+    if (cur >= 0 && cur < N - 1) return String(cur);
+    if (nx > 0) return String(nx);
+    if (nx === -1) return String(N - 2);
+    return '0';
+  }
+  const curPlace = () => (st.rollStop != null && placeList().some(([k]) => k === st.rollStop) ? st.rollStop : defaultPlace());
+  function choosePlace(k) {
+    st.rollStop = k;
+    try { localStorage.setItem(PLACE_KEY, JSON.stringify({ k, at: Date.now() })); } catch (e) { /* ignore */ }
   }
   function checkIn(stop, pids) {
     const list = pids || mineValid();
@@ -159,36 +178,62 @@
   }
   function renderRoll() {
     const box = $('rollBox');
-    $('rollJoin').innerHTML = joinHtml('roll');
+    $('rollJoin').innerHTML = st.member && store.mode !== 'off' ? '' : joinHtml('roll');
     if (store.mode === 'off' || !st.member) { box.innerHTML = ''; return; }
     const list = people();
     if (!list.length) { box.innerHTML = '<p class="small pad">No travellers yet. Coordinators add names on the coordinator page.</p>'; return; }
-    const stop = st.rollStop == null ? defaultRollStop() : st.rollStop;
-    const att = st.att[stop] || {};
-    const here = list.filter(([pid]) => att[pid]), missing = list.filter(([pid]) => !att[pid]);
-    const q = (box.querySelector('.find') || {}).value || '';
-    const match = (p) => !q || p.n.toLowerCase().includes(q.toLowerCase());
-    const row = ([pid, p], on) => `<button type="button" class="person ${on ? 'on' : ''} ${canEdit(pid) ? '' : 'ro'}" data-pid="${pid}" ${match(p) ? '' : 'hidden'}>
-        <span class="tick">${on ? '✓' : ''}</span><span class="pn">${esc(p.n)}${st.mine.includes(pid) ? ' <em>you</em>' : ''}</span>
-        <span class="pt">${on ? t12(att[pid]) : canEdit(pid) ? 'Tap when on bus' : ''}</span></button>`;
-    const pct = Math.round((here.length / list.length) * 100);
-    const focused = document.activeElement && document.activeElement.classList.contains('find') && box.contains(document.activeElement);
+    const place = curPlace();
+    const att = st.att[place] || {};
+    const here = list.filter(([pid]) => att[pid]).length, missing = list.length - here;
+    const reorder = st.admin && st.reordering;
+    // keep what is being typed when live updates redraw the page
+    const old = { q: (box.querySelector('.find') || {}).value || '', np: (box.querySelector('.place-new') || {}).value || '' };
+    const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.className : '';
+    const match = (p) => !old.q || p.n.toLowerCase().includes(old.q.toLowerCase());
+    const row = ([pid, p], idx) => reorder
+      ? `<div class="person ro reo" data-pid="${pid}"><span class="num">${idx + 1}</span><span class="pn">${esc(p.n)}</span>
+          <span class="mv"><button type="button" data-mv="-1" ${idx ? '' : 'disabled'} aria-label="Move up">▲</button><button type="button" data-mv="1" ${idx < list.length - 1 ? '' : 'disabled'} aria-label="Move down">▼</button></span></div>`
+      : `<button type="button" class="person ${att[pid] ? 'on' : ''}" data-pid="${pid}" ${match(p) ? '' : 'hidden'}>
+          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>`;
     box.innerHTML = `
       <div class="card roll-head">
-        <label class="small">Boarding at</label>
-        <select class="roll-stop">${S.slice(0, N - 1).map((s, i) => `<option value="${i}" ${i === stop ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
-        <div class="roll-count ${missing.length ? '' : 'all'}"><b>${here.length}</b> of ${list.length} on the bus${missing.length ? ` · <span class="miss">${missing.length} missing</span>` : ' · everyone is here 🙏'}</div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        ${mineValid().length && mineValid().some((p) => !att[p]) ? `<button type="button" class="big go roll-me">✅ We're on the bus (${mineValid().length})</button>` : ''}
-        <p class="small">${st.admin ? 'Tap a name to mark them on the bus; tap again to undo.' : 'Tap your name when you are back on the bus. Coordinators can mark anyone.'}</p>
+        <label class="small" for="placeSel">Place</label>
+        <select id="placeSel" class="roll-stop">${placeList().map(([k, n]) => `<option value="${esc(k)}" ${k === place ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+          <option value="__new">+ Add a new place…</option></select>
+        ${st.addingPlace ? `<form class="place-add"><input class="place-new" maxlength="40" placeholder="New place name" value="${esc(old.np)}" required>
+          <button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-place-cancel>Cancel</button></form>` : ''}
+        <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
+        <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
+        ${st.admin ? `<div class="row"><button type="button" class="btn small-btn" data-reorder>${reorder ? '✓ Done' : '↕ Change order'}</button></div>` : ''}
       </div>
-      <input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(q)}">
-      ${missing.length ? `<h3 class="grp-h miss">Not on the bus yet (${missing.length})</h3><div class="plist">${missing.map((x) => row(x, false)).join('')}</div>` : ''}
-      ${here.length ? `<h3 class="grp-h">On the bus (${here.length})</h3><div class="plist">${here.map((x) => row(x, true)).join('')}</div>` : ''}`;
-    if (focused) { const f = box.querySelector('.find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      ${reorder ? '<p class="small pad">Use ▲ ▼ to move names. The new order is saved for everyone.</p>' : `<input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(old.q)}">`}
+      <div class="plist">${list.map(row).join('')}</div>`;
+    if (focus) {
+      const f = box.querySelector('.' + focus.split(' ').filter(Boolean).join('.'));
+      if (f && f.tagName === 'INPUT') { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    }
   }
   $('rollBox').addEventListener('change', (e) => {
-    if (e.target.matches('.roll-stop')) { st.rollStop = +e.target.value; renderRoll(); }
+    if (!e.target.matches('.roll-stop')) return;
+    if (e.target.value === '__new') { st.addingPlace = true; renderRoll(); const i = $('rollBox').querySelector('.place-new'); i && i.focus(); return; }
+    st.addingPlace = false;
+    choosePlace(e.target.value);
+    renderRoll();
+  });
+  $('rollBox').addEventListener('submit', (e) => {
+    if (!e.target.matches('.place-add')) return;
+    e.preventDefault();
+    const n = e.target.querySelector('.place-new').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!n) return;
+    const same = placeList().find(([, x]) => x.toLowerCase() === n.toLowerCase());
+    if (same) { st.addingPlace = false; choosePlace(same[0]); renderRoll(); return; }
+    const k = store.newKey();
+    st.places = Object.assign({}, st.places, { [k]: { n, ts: Date.now() } });
+    st.addingPlace = false;
+    choosePlace(k);
+    renderRoll();
+    store.set('places/' + k, { n, ts: Date.now() }).then(() => Y.toast('Place added ✓'))
+      .catch((err) => { delete st.places[k]; st.rollStop = null; renderRoll(); Y.toast('Could not add the place: ' + err.message); });
   });
   $('rollBox').addEventListener('input', (e) => {
     if (!e.target.matches('.find')) return;
@@ -196,22 +241,32 @@
     $('rollBox').querySelectorAll('.person').forEach((b) => { b.hidden = q && !b.querySelector('.pn').textContent.toLowerCase().includes(q); });
   });
   $('rollBox').addEventListener('click', (e) => {
-    const stop = st.rollStop == null ? defaultRollStop() : st.rollStop;
-    if (e.target.closest('.roll-me')) {
-      checkIn(stop).then(() => Y.toast('Marked on the bus ✓')).catch((err) => Y.toast(err.message));
-      return;
-    }
-    const b = e.target.closest('.person');
+    if (e.target.closest('[data-place-cancel]')) { st.addingPlace = false; renderRoll(); return; }
+    if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { move(mv.closest('.person').dataset.pid, +mv.dataset.mv); return; }
+    const b = e.target.closest('button.person');
     if (!b) return;
-    const pid = b.dataset.pid;
-    if (!canEdit(pid)) { Y.toast('Only coordinators can mark other people'); return; }
-    const on = st.att[stop] && st.att[stop][pid];
-    store.set(`att/${stop}/${pid}`, on ? null : Date.now()).catch((err) => Y.toast('Could not save: ' + err.message));
+    const place = curPlace(), pid = b.dataset.pid;
+    const on = st.att[place] && st.att[place][pid];
     // show the change at once, even before the database answers (weak signal)
-    st.att[stop] = Object.assign({}, st.att[stop], { [pid]: on ? undefined : Date.now() });
-    if (on) delete st.att[stop][pid];
+    st.att = Object.assign({}, st.att, { [place]: Object.assign({}, st.att[place]) });
+    if (on) delete st.att[place][pid]; else st.att[place][pid] = Date.now();
     renderRoll();
+    store.set(`att/${place}/${pid}`, on ? null : Date.now()).catch((err) => Y.toast('Could not save: ' + err.message));
   });
+  // coordinators: move a name up or down; the order is saved for every phone
+  function move(pid, d) {
+    const list = people().map(([p]) => p), i = list.indexOf(pid), j = i + d;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    const upd = {};
+    list.forEach((p, o) => { if (st.people[p].o !== o) { upd[p + '/o'] = o; st.people[p] = Object.assign({}, st.people[p], { o }); } });
+    renderRoll();
+    const el = $('rollBox').querySelector(`.person[data-pid="${pid}"]`);
+    el && el.scrollIntoView({ block: 'nearest' });
+    store.update('people', upd).catch((err) => Y.toast('Could not save the order: ' + err.message));
+  }
 
   // ---------- food ----------
   const items = (f) => Object.entries((f && f.items) || {}).filter(([, it]) => it && it.n).sort((a, b) => (a[1].o ?? 0) - (b[1].o ?? 0));

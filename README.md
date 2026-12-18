@@ -5,13 +5,13 @@ Everything is free: no app store, no paid map keys, no server to rent.
 
 | Tab / page | Who uses it | What it does |
 |------------|-------------|--------------|
-| **Roll call** (opens first) | Travellers and coordinators | Everyone's name for the stop being left: who is on the bus, who is missing |
+| **Attendance** (opens first) | Travellers and coordinators | Pick the **Place** (any stop, or add a new one), then tap each name as they board. Coordinators can change the order of names |
 | **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions |
 | **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
 | **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
 | `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list, food menus, trip code |
 
-**Who sees what.** The map, itinerary and prayer reactions are public. Names, roll call and food choices are visible only to phones
+**Who sees what.** The map, itinerary and prayer reactions are public. Names, attendance and food choices are visible only to phones
 that entered the **trip code** (share it only in the WhatsApp group). Only coordinator phones (listed under `admins`)
 can mark anyone on the bus, edit times, menus and the people list.
 
@@ -85,10 +85,10 @@ Installed apps pick up the new version the next time they're opened with signal.
 
 **Travellers (the app)**
 - Once: enter the trip code and tick **who uses this phone** (you and family members).
-- At each stop: watch the **Bus time** countdown. Tap **I'm on the bus** when back (marks everyone on this phone for roll call).
+- At each stop: watch the **Bus time** countdown. Tap **I'm on the bus** when back (marks everyone on this phone in the attendance).
 - Choose food for each temple in **Food** before it closes.
 
-**Roll call.** Coordinators open Roll call before leaving a stop. It opens on the stop being left and shows **missing** names first. Tap a name to mark them on the bus.
+**Attendance.** Open Attendance before leaving a stop. The **Place** at the top starts on the stop being left; pick another or choose **+ Add a new place…** for an unplanned stop. Tap a name to mark them on the bus; tap again to undo. Anyone with the trip code can tick names. Coordinators can tap **↕ Change order** to move names up or down for everyone.
 **Food.** Each temple card shows the sponsor, the menu and live totals. **Copy order for the sponsor** gives a WhatsApp-ready list with item counts and names.
 
 ### Fixing times (Edit times on `tracker.html`)
@@ -108,4 +108,4 @@ If you add or move stops, the dashed road line in `assets/route.js` will not fol
 python3 -m http.server 8787
 ```
 
-Then open <http://localhost:8787/> and <http://localhost:8787/tracker.html>. Roll call, food and alarms need the Firebase setup above.
+Then open <http://localhost:8787/> and <http://localhost:8787/tracker.html>. Attendance, food and alarms need the Firebase setup above.

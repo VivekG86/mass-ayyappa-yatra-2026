@@ -1,4 +1,4 @@
-// One small data layer for the traveller features (roll call, food, bus time, coordinator tools).
+// One small data layer for the traveller features (attendance, food, bus time, coordinator tools).
 // Uses the free Firebase Realtime Database; until assets/config.js is filled in, the features stay off.
 // Paths are relative to trips/<trip id>/ unless they start with "/".
 (function () {

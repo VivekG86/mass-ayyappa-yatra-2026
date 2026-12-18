@@ -265,7 +265,7 @@ details.ed .body { padding: 0 12px 12px; }
 .upd { font-size: 11px; font-weight: 700; color: var(--amber); margin-left: 4px; }
 
 /* =====================================================================
-   App (PWA): views, bottom navigation, bus time, roll call, food
+   App (PWA): views, bottom navigation, bus time, attendance, food
    ===================================================================== */
 body.app { display: flex; flex-direction: column; height: 100%; }
 body.app .top { flex: none; padding-top: calc(10px + env(safe-area-inset-top)); }
@@ -353,8 +353,18 @@ body[data-view="bus"] .board-bar { display: none; }
 .join.done .mine-names { font-weight: 700; font-size: 16px; margin: 2px 0 10px; }
 a.btn { text-decoration: none; color: var(--ink); text-align: center; flex: 1; }
 
-/* ---------- roll call ---------- */
-.roll-head select { margin: 4px 0 10px; font-weight: 600; }
+/* ---------- attendance ---------- */
+.roll-head select { margin: 4px 0 10px; font-weight: 600; font-size: 17px; }
+.place-add { display: flex; gap: 6px; margin: -2px 0 10px; }
+.place-add .place-new { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; flex: 1; min-width: 0; }
+.place-add .btn { flex: none; }
+.roll-head .row { margin-top: 10px; }
+.small-btn { font-size: 14px; padding: 8px 12px; }
+.person.reo { grid-template-columns: 30px 1fr auto; border-color: var(--line); }
+.person .num { font-size: 13px; color: var(--muted); text-align: center; font-weight: 700; }
+.person .mv { display: flex; gap: 6px; }
+.person .mv button { width: 40px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #faf8f5; font-size: 14px; }
+.person .mv button:disabled { opacity: .3; }
 .roll-count { font-size: 16px; }
 .roll-count b { font-size: 26px; }
 .roll-count .miss { color: var(--red); font-weight: 700; }

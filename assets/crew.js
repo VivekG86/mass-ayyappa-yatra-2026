@@ -74,6 +74,7 @@
     keep('att');
     keep('food');
     keep('places');
+    keep('info', (v) => v || null);
     if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); } // coordinators only
     keep('orders');
   }
@@ -671,8 +672,25 @@
     renderFood();
   });
 
+  // ---------- Yatra information (info/sections: [{t, items: [text]}], kept in the database behind the trip code) ----------
+  function renderInfo() {
+    const box = $('infoBox');
+    if (!box) return;
+    const secs = (st.info && st.info.sections) || [];
+    if (!secs.length) { box.innerHTML = '<p class="small">The coordinators will add the yatra instructions here.</p>'; return; }
+    const fmt = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.n));
+    box.innerHTML = (st.info.intro ? `<p class="info-intro">${fmt(st.info.intro)}</p>` : '') + secs.map((s, n) => `
+      <details class="info-sec" data-n="${n}" ${open.size ? (open.has(String(n)) ? 'open' : '') : n === 0 ? 'open' : ''}>
+        <summary>${fmt(s.t)}</summary>
+        ${s.p ? `<p class="small">${fmt(s.p)}</p>` : ''}
+        <ul>${(s.items || []).map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>
+      </details>`).join('');
+  }
+
   // ---------- render ----------
   function renderAll() {
+    renderInfo();
     renderRoll();
     renderFood();
     const me = $('meCard');

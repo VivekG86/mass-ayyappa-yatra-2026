@@ -10,7 +10,7 @@ window.TRIP = {
   utcOffset: '-05:00', // EST for the whole trip (Dec 26–28)
   stops: [
     { name: 'Start — Troy', city: 'Troy, MI', lat: 42.6056, lng: -83.1499, radius: 4000,
-      depart: '2026-12-26T06:00:00-05:00', home: true },
+      depart: '2026-12-26T06:00:00-05:00', home: true, note: 'Bus arrives 4:30 AM' },
     { name: 'Sri Parasakthi Amman Temple', temple: true, city: 'Pontiac, MI', address: '551 W Kennett Rd, Pontiac, MI 48340',
       lat: 42.66391, lng: -83.32097, radius: 350,
       arrive: '2026-12-26T06:45:00-05:00', depart: '2026-12-26T07:30:00-05:00' },

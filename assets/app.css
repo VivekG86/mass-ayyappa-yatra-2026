@@ -544,8 +544,8 @@ body[data-role="swami"] .appnav :is([data-view="roll"], [data-view="notify"], [d
 body[data-role="admin"] .appnav [data-view="info"] { display: none; }
 body[data-role="swami"] .appnav [data-view="trip"] { order: 1; }
 body[data-role="swami"] .appnav [data-view="info"] { order: 2; }
-body[data-role="swami"] .appnav [data-view="help"] { order: 3; }
-body[data-role="swami"] .appnav [data-view="food"] { order: 4; }
+body[data-role="swami"] .appnav [data-view="help"] { order: 4; }
+body[data-role="swami"] .appnav [data-view="food"] { order: 3; }
 body[data-role="admin"] .appnav [data-view="roll"] { order: 1; }
 body[data-role="admin"] .appnav [data-view="trip"] { order: 2; }
 body[data-role="admin"] .appnav [data-view="notify"] { order: 3; }

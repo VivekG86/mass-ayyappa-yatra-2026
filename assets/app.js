@@ -6,7 +6,7 @@
   // Tab order for each role is set in app.css (.appnav order).
   const TABS = {
     guest: ['gate'],
-    swami: ['trip', 'info', 'help', 'food'],
+    swami: ['trip', 'info', 'food', 'help'],
     admin: ['roll', 'trip', 'notify', 'food', 'contacts', 'help'],
   };
   let role = localStorage.getItem('yatra-role') || 'guest';

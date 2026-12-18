@@ -529,3 +529,13 @@ body.ringing .alarm:not([hidden]) .alarm-in { padding: 18px; border-radius: 20px
 .act-row span { font-weight: 700; display: grid; }
 .act-row small { font-weight: 400; color: var(--muted); }
 .act-row input { font: inherit; font-size: 17px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+
+/* ---------- no trip code yet: only the code screen ---------- */
+body[data-role="guest"] .appnav,
+body[data-role="guest"] #boardBar,
+body[data-role="guest"] #livePill { display: none !important; }
+.gate { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 20px; }
+.gate-card { max-width: 380px; width: 100%; text-align: center; display: grid; gap: 10px; }
+.gate-om { font-size: 54px; }
+.gate-card h2 { margin: 0; }
+.gate-card .join-form input { text-align: center; font-size: 18px; letter-spacing: .05em; }

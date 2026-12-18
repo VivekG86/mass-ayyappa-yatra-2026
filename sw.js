@@ -1,5 +1,5 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v13';
+const VERSION = 'yatra-v14';
 const SHELL = [
   './', 'index.html', 'tracker.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/config.js', 'assets/itinerary.js', 'assets/route.js', 'assets/common.js',

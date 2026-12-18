@@ -1,12 +1,13 @@
 // App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const views = ['roll', 'trip', 'bus', 'food', 'help'];
-  // guest = no trip code yet, swami = trip code, admin = coordinator code. Attendance is for coordinators only.
+  const views = ['gate', 'roll', 'trip', 'bus', 'food', 'help'];
+  // guest = no trip code yet (sees only the code screen), swami = trip code, admin = coordinator code (adds Attendance).
   let role = localStorage.getItem('yatra-role') || 'guest';
   document.body.dataset.role = role;
-  const allowed = () => (role === 'admin' ? views : views.filter((v) => v !== 'roll'));
-  const home = () => (role === 'admin' ? 'roll' : 'trip'); // the screen the app opens on
+  const allowed = () => (role === 'admin' ? views.filter((v) => v !== 'gate')
+    : role === 'swami' ? views.filter((v) => v !== 'gate' && v !== 'roll') : ['gate']);
+  const home = () => (role === 'admin' ? 'roll' : role === 'swami' ? 'trip' : 'gate'); // the screen the app opens on
 
   // ---------- views (#roll, #trip, #bus, #food, #help) ----------
   function show(v) {

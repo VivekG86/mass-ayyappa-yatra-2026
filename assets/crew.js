@@ -57,12 +57,16 @@
   function subscribeCrew() {
     if (subscribed) return;
     subscribed = true;
-    const keep = (k, transform) => store.on(k === 'mine' ? 'claims/' + st.uid : k, (v) => {
+    // right after joining, the server may not have the code yet: a refused read is retried a few times
+    const keep = (k, transform, tries = 0) => store.on(k === 'mine' ? 'claims/' + st.uid : k, (v) => {
       st[k] = transform ? transform(v) : v || {};
       cache[k] = st[k];
       saveCache();
       changed();
-    }, (e) => console.warn('read ' + k, e.message));
+    }, (e) => {
+      if (tries < 5) setTimeout(() => keep(k, transform, tries + 1), 800 * (tries + 1));
+      else console.warn('read ' + k, e.message);
+    });
     keep('people');
     keep('mine', (v) => Object.keys(v || {}));
     keep('att');

@@ -31,6 +31,19 @@
 
   <button id="boardBar" class="board-bar" type="button" hidden></button>
 
+  <section class="view page gate" id="view-gate" hidden>
+    <div class="card gate-card">
+      <div class="gate-om">🕉️</div>
+      <h2>Swamiye Saranam Ayyappa</h2>
+      <p class="small">Enter the trip code from the yatra WhatsApp group to open the app.</p>
+      <form class="join-form" data-join>
+        <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
+        <button class="btn primary" type="submit">Open</button>
+      </form>
+      <p class="warn" data-join-err></p>
+    </div>
+  </section>
+
   <div class="layout view" id="view-trip" hidden>
     <div class="mapwrap">
       <div id="map" aria-label="Map of the yatra route"></div>

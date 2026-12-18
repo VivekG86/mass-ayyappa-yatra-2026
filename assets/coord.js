@@ -9,7 +9,6 @@
     el.className = 'small' + (ok ? ' ok-msg' : text ? ' warn' : '');
     if (ok) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 5000);
   };
-  if (store.mode === 'demo') $('appLink').href = './?demo=1';
 
   if (store.mode === 'off') {
     ['peopleSave', 'codeSave', 'callBtn'].forEach((id) => { $(id).disabled = true; });
@@ -122,7 +121,6 @@
   $('callBtn').onclick = () => {
     const body = $('callText').value.trim();
     if (!body) return;
-    if (store.mode === 'demo') { say('callMsg', 'Demo: in the real app every phone with notifications on would ring now.', true); return; }
     if (!confirm('Send this alert to every phone now?\n\n' + body)) return;
     $('callBtn').disabled = true;
     pushApi('/send', { title: '🚌 Please return to the bus', body, alarm: true })

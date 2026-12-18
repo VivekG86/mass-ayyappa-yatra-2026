@@ -59,33 +59,9 @@
         <div class="react-count" id="reactCount"></div>
       </section>
 
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="itin" class="on">Itinerary</button>
-        <button type="button" role="tab" data-tab="wall">Blessings <span id="wallBadge"></span></button>
-      </div>
-
-      <div id="tab-itin">
-        <div id="notice"></div>
-        <div id="timeline"></div>
-      </div>
-
-      <div id="tab-wall" hidden>
-        <form id="wallForm" class="wall-form" autocomplete="off">
-          <div class="who" id="whoRow">
-            <input id="wName" maxlength="30" placeholder="Your name" required>
-            <input id="wCity" maxlength="30" placeholder="City (optional)">
-          </div>
-          <div class="who-saved" id="whoSaved" hidden>Posting as <b id="whoName"></b> · <a href="#" id="whoEdit">change</a></div>
-          <textarea id="wText" maxlength="200" rows="2" placeholder="Send a blessing to the yatra team 🙏" required></textarea>
-          <div class="wall-actions">
-            <label id="busToggle" hidden><input type="checkbox" id="wBus"> Post as 🚌 bus update</label>
-            <span class="chars" id="wChars">0/200</span>
-            <button type="submit" class="send">Send</button>
-          </div>
-          <div class="wall-err" id="wErr"></div>
-        </form>
-        <div id="wallList"></div>
-      </div>
+      <h2 class="itin-h">Itinerary</h2>
+      <div id="notice"></div>
+      <div id="timeline"></div>
       <div class="foot">
         Times are US Eastern and approximate. Location is shared only from the yatra bus phone, every few minutes; opening this app never shares yours.
         Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.

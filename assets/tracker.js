@@ -1,25 +1,23 @@
 // Tracker page: runs on the phone in the bus, publishes its location, and lets the bus team edit times.
-// tracker.html?demo=1 runs without Firebase: edits are kept in this browser and shown on index.html?demo=1.
 (function () {
   const T = window.TRIP, S = T.stops, N = S.length, Y = window.Yatra;
   const $ = (id) => document.getElementById(id);
   const err = (m) => { $('err').textContent = m || ''; };
-  const DEMO = new URLSearchParams(location.search).has('demo');
   let progress = Y.normalize(null);
   let schedule = {};
   let timer = null, sharing = false, wakeLock = null, lastSent = null, lastTrail = null, count = 0, lastFix = null, nextAt = 0;
   const everyMs = () => parseInt($('everyMin').value, 10) * 60000;
   $('everyMin').value = localStorage.getItem('yatra-every') || '5';
 
-  if (!DEMO && !window.FIREBASE_CONFIG) {
-    err('Firebase is not configured yet. Fill in assets/config.js (see README) and reload. To try this page now, open tracker.html?demo=1');
+  if (!window.FIREBASE_CONFIG) {
+    err('Firebase is not configured yet. Fill in assets/config.js (see README) and reload.');
     $('uid').textContent = '—';
     renderEditors();
     disableAll();
     return;
   }
 
-  const store = DEMO ? demoStore() : firebaseStore();
+  const store = firebaseStore();
 
   store.ready((id) => {
     $('uid').textContent = id;
@@ -27,7 +25,7 @@
     $('nowBtn').disabled = false;
     store.onProgress((p) => { progress = Y.normalize(p); renderStops(); renderEditors(); publishBoardBy(); });
     store.onSchedule((s) => { schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); publishBoardBy(); });
-    if (localStorage.getItem('yatra-sharing') === '1' && !DEMO) start(); // resume after a reload
+    if (localStorage.getItem('yatra-sharing') === '1') start(); // resume after a reload
   });
   store.onConnected((on) => { $('kNet').textContent = on ? 'Online' : 'Offline — updates will be sent when signal returns'; });
 
@@ -128,7 +126,6 @@
     const cur = Y.currentStop(progress, N);
     const v = cur >= 0 && cur < N - 1 && S[cur].depart ? { i: cur, name: S[cur].name, at: Date.parse(S[cur].depart) } : null;
     const j = JSON.stringify(v);
-    if (DEMO && v === null && lastBoard === undefined) { lastBoard = j; return; } // keep the demo's sample bus time
     if (j === lastBoard) return;
     lastBoard = j;
     Y.store.set('boardBy', v).catch((e) => err('Could not publish the bus time: ' + e.message));
@@ -326,21 +323,4 @@
     };
   }
 
-  // Keeps data in this browser so tracker.html?demo=1 and index.html?demo=1 can be tried side by side.
-  function demoStore() {
-    const KEY = 'yatra-demo-edits';
-    const read = () => JSON.parse(localStorage.getItem(KEY) || '{}');
-    const write = (k, v) => { const d = read(); d[k] = v; localStorage.setItem(KEY, JSON.stringify(d)); return Promise.resolve(); };
-    err('Demo mode — nothing is sent to anyone. Edits show on index.html?demo=1 in this browser.');
-    return {
-      ready(cb) { setTimeout(() => cb('demo-phone'), 0); },
-      onProgress(cb) { cb(read().progress || null); },
-      onSchedule(cb) { cb(read().schedule || null); },
-      onConnected(cb) { cb(true); },
-      setProgress(p) { return write('progress', p); },
-      setSchedule(s) { return write('schedule', s); },
-      sendLive() { return Promise.resolve(); },
-      pushTrail() { return Promise.resolve(); },
-    };
-  }
 })();

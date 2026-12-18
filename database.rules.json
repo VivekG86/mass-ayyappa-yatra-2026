@@ -22,41 +22,6 @@
           ".read": true,
           ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
         },
-        "messages": {
-          ".read": true,
-          "$id": {
-            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && (root.child('admins').child(auth.uid).val() === true || !root.child('trips/mass2026/rate').child(auth.uid).exists() || now - root.child('trips/mass2026/rate').child(auth.uid).val() > 15000)) || (!newData.exists() && root.child('admins').child(auth.uid).val() === true))",
-            ".validate": "newData.hasChildren(['name', 'text', 'uid', 'ts']) && newData.child('ts').val() === now && (!newData.child('bus').exists() || root.child('admins').child(auth.uid).val() === true)",
-            "name": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
-            },
-            "city": {
-              ".validate": "newData.isString() && newData.val().length <= 30"
-            },
-            "text": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
-            },
-            "uid": {
-              ".validate": "newData.isString()"
-            },
-            "ts": {
-              ".validate": "newData.isNumber()"
-            },
-            "bus": {
-              ".validate": "newData.val() === true"
-            },
-            "$other": {
-              ".validate": false
-            }
-          }
-        },
-        "rate": {
-          ".read": true,
-          "$uid": {
-            ".write": "auth != null && auth.uid === $uid",
-            ".validate": "newData.val() === now"
-          }
-        },
         "reactions": {
           ".read": true,
           "$id": {

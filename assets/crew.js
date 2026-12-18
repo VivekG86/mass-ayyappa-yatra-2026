@@ -42,8 +42,7 @@
     }).then((admin) => {
       st.admin = admin;
       store.on('members/' + st.uid, (v) => {
-        // coordinators are members automatically (in the demo you join with the code first, to see how it works)
-        st.member = v != null || (st.admin && store.mode === 'live');
+        st.member = v != null || st.admin; // coordinators are members automatically
         cache.member = st.member;
         saveCache();
         if (st.member) subscribeCrew();
@@ -77,12 +76,11 @@
   function joinHtml(compact) {
     if (store.mode === 'off') {
       return `<div class="card join"><h2>For travellers on the bus</h2>
-        <p class="small">Roll call, food orders and bus-time alarms switch on once the coordinators set up the free database (see README).
-        Want to see how it works? <a href="?demo=1#${compact || 'bus'}">Open the demo</a>.</p></div>`;
+        <p class="small">Roll call, food orders and bus-time alarms switch on once the coordinators set up the free database (see README).</p></div>`;
     }
     if (!st.member) {
       return `<div class="card join"><h2>Travelling on the bus?</h2>
-        <p class="small">Enter the trip code from the yatra WhatsApp group to see roll call and food orders.${store.mode === 'demo' ? ' (Demo code: <b>SARANAM</b>)' : ''}</p>
+        <p class="small">Enter the trip code from the yatra WhatsApp group to see roll call and food orders.</p>
         <form class="join-form" data-join>
           <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
           <button class="btn primary" type="submit">Join</button>
@@ -103,7 +101,7 @@
     return `<div class="card join done"><div class="small">On this phone</div>
       <div class="mine-names">${Y.crew.names(mine).map(esc).join(', ')}</div>
       <div class="row"><button type="button" class="btn" data-who-edit>Change</button>
-      ${st.admin ? '<a class="btn" href="tracker.html' + (store.mode === 'demo' ? '?demo=1' : '') + '">Coordinator tools →</a>' : ''}</div></div>`;
+      ${st.admin ? '<a class="btn" href="tracker.html">Coordinator tools →</a>' : ''}</div></div>`;
   }
   document.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-join]');
@@ -112,8 +110,7 @@
     const code = f.code.value.trim().toUpperCase();
     const errEl = f.parentElement.querySelector('[data-join-err]');
     errEl.textContent = '';
-    const check = store.mode === 'demo' ? store.get('secret/joinCode').then((c) => { if (c !== code) throw new Error('permission'); }) : Promise.resolve();
-    check.then(() => store.set('members/' + st.uid, code)).then(() => {
+    store.set('members/' + st.uid, code).then(() => {
       st.member = true;
       subscribeCrew();
       changed();

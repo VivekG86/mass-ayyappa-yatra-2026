@@ -1,6 +1,5 @@
 // Paste your free Firebase web-app config here (see README.md, "Set up live tracking").
-// While this is null the site still works: it shows the map and itinerary, and
-// index.html?demo=1 plays a simulated drive so you can see how tracking will look.
+// While this is null the app still shows the map and itinerary; tracking, roll call, food and alarms stay off.
 window.FIREBASE_CONFIG = null;
 
 /* Example — replace with the values Firebase gives you:

@@ -5,14 +5,13 @@ Everything is free: no app store, no paid map keys, no server to rent.
 
 | Tab / page | Who uses it | What it does |
 |------------|-------------|--------------|
-| **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions, blessings wall |
+| **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions |
 | **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
 | **Roll call** | Travellers and coordinators | Everyone's name for the stop being left: who is on the bus, who is missing |
 | **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
 | `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list, food menus, trip code |
-| `?demo=1` | You, to try it | Pretend data in this browser only. Trip code **SARANAM**. Open `index.html?demo=1` and `tracker.html?demo=1` |
 
-**Who sees what.** The map, itinerary and blessings are public. Names, roll call and food choices are visible only to phones
+**Who sees what.** The map, itinerary and prayer reactions are public. Names, roll call and food choices are visible only to phones
 that entered the **trip code** (share it only in the WhatsApp group). Only coordinator phones (listed under `admins`)
 can mark anyone on the bus, edit times, menus and the people list.
 
@@ -109,4 +108,4 @@ If you add or move stops, the dashed road line in `assets/route.js` will not fol
 python3 -m http.server 8787
 ```
 
-Then open <http://localhost:8787/?demo=1> and <http://localhost:8787/tracker.html?demo=1>.
+Then open <http://localhost:8787/> and <http://localhost:8787/tracker.html>. Roll call, food and alarms need the Firebase setup above.

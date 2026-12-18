@@ -233,8 +233,7 @@
     btn.textContent = pushOn ? 'Turn off' : 'Turn on';
     btn.classList.toggle('primary', !pushOn);
     const base = 'Reminders 15 min and 5 min before, and when it is time — even when the phone is locked.';
-    if (store.mode === 'demo') { hint.textContent = base + ' (Not sent in the demo — use “Test the alarm”.)'; btn.hidden = true; }
-    else if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; btn.hidden = true; }
+    if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; btn.hidden = true; }
     else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; btn.hidden = true; }
     else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; btn.hidden = true; }
     else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; btn.hidden = true; }

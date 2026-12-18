@@ -3,8 +3,6 @@
   const T = window.TRIP, S = T.stops, N = S.length, Y = window.Yatra;
   const ROUTE = window.ROUTE;
   const $ = (id) => document.getElementById(id);
-  const params = new URLSearchParams(location.search);
-  const DEMO = params.has('demo');
   const STALE_MS = 15 * 60 * 1000; // the bus phone sends its location every few minutes, not continuously
   const AVG_MPH = 55;
 
@@ -127,7 +125,7 @@
     const pill = $('livePill');
     pill.classList.toggle('live', !!live && !stale);
     pill.classList.toggle('stale', !!stale);
-    $('liveText').textContent = !live ? (DEMO ? 'Demo' : 'Not live yet') : stale ? 'Last seen ' + Y.ago(live.ts) : (DEMO ? 'Demo · live' : 'Live');
+    $('liveText').textContent = !live ? 'Not live yet' : stale ? 'Last seen ' + Y.ago(live.ts) : 'Live';
 
     // van marker
     if (live) {
@@ -185,8 +183,7 @@
 
     // notice
     let note = '';
-    if (DEMO) note = 'Demo mode — a simulated, sped-up drive so you can see how live tracking looks.';
-    else if (!window.FIREBASE_CONFIG) note = 'Live tracking isn’t switched on yet. <a href="?demo=1">See a demo</a>.';
+    if (!window.FIREBASE_CONFIG) note = 'Live tracking isn’t switched on yet.';
     else if (stale) note = 'No update for a while — the van may be in an area with weak mobile signal. The map will catch up automatically.';
     $('notice').innerHTML = note ? `<div class="notice">${note}</div>` : '';
 
@@ -267,8 +264,7 @@
   }
 
   // ---------- data sources ----------
-  if (DEMO) startDemo();
-  else if (window.FIREBASE_CONFIG && window.firebase) startFirebase();
+  if (window.FIREBASE_CONFIG && window.firebase) startFirebase();
   render();
   setInterval(render, 30000); // refresh "x min ago" and countdowns
 
@@ -288,38 +284,4 @@
     });
   }
 
-  // Simulated drive along the real route (sped up) — used by ?demo=1.
-  function startDemo() {
-    // planned-time edits made on tracker.html?demo=1 in this browser
-    const loadEdits = () => { Y.applySchedule(S, (JSON.parse(localStorage.getItem('yatra-demo-edits') || '{}')).schedule); render(); };
-    loadEdits();
-    window.addEventListener('storage', (e) => { if (e.key === 'yatra-demo-edits') loadEdits(); });
-    let d = 0, pause = 8, stopPtr = 1;
-    const STEP = 3.5; // miles per tick
-    state.progress = Y.normalize({ arrived: { 0: Date.now() } });
-    const tick = () => {
-      if (pause > 0) pause--;
-      else {
-        const target = stopPtr < N ? cum[stopIdx[stopPtr]] : TOTAL;
-        d = Math.min(d + STEP, target);
-        if (d >= target - 1e-6) { pause = stopPtr === N - 1 ? Infinity : 10; stopPtr++; }
-      }
-      const pos = pointAt(d);
-      const now = Date.now();
-      state.live = { lat: pos[0], lng: pos[1], ts: now, speed: pause > 0 ? 0 : 29 };
-      // at a stop the GPS is near the stop itself, so snap there for arrival detection
-      const near = stopPtr - 1 < N && pause > 0 ? [S[stopPtr - 1].lat, S[stopPtr - 1].lng] : pos;
-      Y.autoProgress(state.progress, near, S, now);
-      if (!state.trail.length || Y.distMi(state.trail[state.trail.length - 1], pos) > 0.5) { state.trail.push(pos); trailLine.addLatLng(pos); }
-      render();
-      if (pause !== Infinity) setTimeout(tick, 220);
-    };
-    setTimeout(tick, 600);
-  }
-  function pointAt(d) {
-    let lo = 0, hi = cum.length - 1;
-    while (lo < hi - 1) { const m = (lo + hi) >> 1; if (cum[m] <= d) lo = m; else hi = m; }
-    const seg = cum[hi] - cum[lo] || 1, f = Math.min(1, Math.max(0, (d - cum[lo]) / seg));
-    return [ROUTE[lo][0] + (ROUTE[hi][0] - ROUTE[lo][0]) * f, ROUTE[lo][1] + (ROUTE[hi][1] - ROUTE[lo][1]) * f];
-  }
 })();

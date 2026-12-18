@@ -5,7 +5,7 @@ Everything is free: no app store, no paid map keys, no server to rent.
 
 | Tab / page | Who uses it | What it does |
 |------------|-------------|--------------|
-| **Attendance** (opens first) | Travellers and coordinators | Pick the **Place** (any stop, or add a new one), then tap each name as they board. Coordinators can change the order of names |
+| **Attendance** (opens first) | Travellers and coordinators | Type or pick the **Place** (suggestions as you type; a new name becomes a new place), then tap each name as they board. Coordinators can change the order of names |
 | **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions |
 | **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
 | **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
@@ -88,7 +88,7 @@ Installed apps pick up the new version the next time they're opened with signal.
 - At each stop: watch the **Bus time** countdown. Tap **I'm on the bus** when back (marks everyone on this phone in the attendance).
 - Choose food for each temple in **Food** before it closes.
 
-**Attendance.** Open Attendance before leaving a stop. The **Place** at the top starts on the stop being left; pick another or choose **+ Add a new place…** for an unplanned stop. Tap a name to mark them on the bus; tap again to undo. Anyone with the trip code can tick names. Coordinators can tap **↕ Change order** to move names up or down for everyone.
+**Attendance.** Open Attendance before leaving a stop. The **Place** box at the top starts on the stop being left. Tap it to pick another, or type: matching places are suggested, and a name that isn't in the list is saved as a new place (coordinators can remove added places with ✕). Tap a name to mark them on the bus; tap again to undo. Anyone with the trip code can tick names. Coordinators can tap **↕ Change order** to move names up or down for everyone.
 **Food.** Each temple card shows the sponsor, the menu and live totals. **Copy order for the sponsor** gives a WhatsApp-ready list with item counts and names.
 
 ### Fixing times (Edit times on `tracker.html`)

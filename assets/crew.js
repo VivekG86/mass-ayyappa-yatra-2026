@@ -176,72 +176,180 @@
     list.forEach((p) => { o[p] = Date.now(); });
     return store.update('att/' + stop, o);
   }
+  // Place: one box you can type in or pick from. Typing filters the list; a name that isn't there becomes a new place.
+  const placeName = (k) => (placeList().find(([x]) => x === k) || [, ''])[1];
   function renderRoll() {
     const box = $('rollBox');
     $('rollJoin').innerHTML = st.member && store.mode !== 'off' ? '' : joinHtml('roll');
     if (store.mode === 'off' || !st.member) { box.innerHTML = ''; return; }
     const list = people();
     if (!list.length) { box.innerHTML = '<p class="small pad">No travellers yet. Coordinators add names on the coordinator page.</p>'; return; }
+    if (!box.querySelector('.combo')) { // built once, so live updates never interrupt typing
+      box.innerHTML = `
+        <div class="card roll-head">
+          <label class="small" for="placeIn">Place</label>
+          <div class="combo">
+            <input id="placeIn" class="place-in" autocomplete="off" maxlength="40" enterkeyhint="done" role="combobox" aria-expanded="false" aria-controls="placeList">
+            <button type="button" class="combo-arrow" tabindex="-1" aria-label="Show places">▾</button>
+            <ul id="placeList" class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <div class="roll-stats"></div>
+        </div>
+        <div class="roll-tools"></div>
+        <div class="plist"></div>`;
+    }
     const place = curPlace();
+    const inp = box.querySelector('.place-in');
+    if (document.activeElement !== inp) inp.value = placeName(place);
     const att = st.att[place] || {};
     const here = list.filter(([pid]) => att[pid]).length, missing = list.length - here;
     const reorder = st.admin && st.reordering;
-    // keep what is being typed when live updates redraw the page
-    const old = { q: (box.querySelector('.find') || {}).value || '', np: (box.querySelector('.place-new') || {}).value || '' };
-    const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.className : '';
-    const match = (p) => !old.q || p.n.toLowerCase().includes(old.q.toLowerCase());
-    const row = ([pid, p], idx) => reorder
+    box.querySelector('.roll-stats').innerHTML = `
+      <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
+      <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
+      ${st.admin ? `<div class="row"><button type="button" class="btn small-btn" data-reorder>${reorder ? '✓ Done' : '↕ Change order'}</button></div>` : ''}`;
+    // keep the search text and focus when live updates redraw the list
+    const tools = box.querySelector('.roll-tools');
+    const oldFind = tools.querySelector('.find'), q = oldFind ? oldFind.value : '', hadFocus = document.activeElement === oldFind;
+    tools.innerHTML = reorder ? '<p class="small pad">Use ▲ ▼ to move names. The new order is saved for everyone.</p>'
+      : `<input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(q)}">`;
+    if (hadFocus && !reorder) { const f = tools.querySelector('.find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    const match = (p) => !q || p.n.toLowerCase().includes(q.toLowerCase());
+    box.querySelector('.plist').innerHTML = list.map(([pid, p], idx) => reorder
       ? `<div class="person ro reo" data-pid="${pid}"><span class="num">${idx + 1}</span><span class="pn">${esc(p.n)}</span>
           <span class="mv"><button type="button" data-mv="-1" ${idx ? '' : 'disabled'} aria-label="Move up">▲</button><button type="button" data-mv="1" ${idx < list.length - 1 ? '' : 'disabled'} aria-label="Move down">▼</button></span></div>`
       : `<button type="button" class="person ${att[pid] ? 'on' : ''}" data-pid="${pid}" ${match(p) ? '' : 'hidden'}>
-          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>`;
-    box.innerHTML = `
-      <div class="card roll-head">
-        <label class="small" for="placeSel">Place</label>
-        <select id="placeSel" class="roll-stop">${placeList().map(([k, n]) => `<option value="${esc(k)}" ${k === place ? 'selected' : ''}>${esc(n)}</option>`).join('')}
-          <option value="__new">+ Add a new place…</option></select>
-        ${st.addingPlace ? `<form class="place-add"><input class="place-new" maxlength="40" placeholder="New place name" value="${esc(old.np)}" required>
-          <button class="btn primary" type="submit">Add</button><button class="btn" type="button" data-place-cancel>Cancel</button></form>` : ''}
-        <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
-        <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
-        ${st.admin ? `<div class="row"><button type="button" class="btn small-btn" data-reorder>${reorder ? '✓ Done' : '↕ Change order'}</button></div>` : ''}
-      </div>
-      ${reorder ? '<p class="small pad">Use ▲ ▼ to move names. The new order is saved for everyone.</p>' : `<input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(old.q)}">`}
-      <div class="plist">${list.map(row).join('')}</div>`;
-    if (focus) {
-      const f = box.querySelector('.' + focus.split(' ').filter(Boolean).join('.'));
-      if (f && f.tagName === 'INPUT') { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
-    }
+          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>`).join('');
+    if (!box.querySelector('.combo-list').hidden) showPlaces();
   }
-  $('rollBox').addEventListener('change', (e) => {
-    if (!e.target.matches('.roll-stop')) return;
-    if (e.target.value === '__new') { st.addingPlace = true; renderRoll(); const i = $('rollBox').querySelector('.place-new'); i && i.focus(); return; }
-    st.addingPlace = false;
-    choosePlace(e.target.value);
+
+  // ----- the Place box -----
+  let showAll = false; // opened with the arrow or on focus: list every place until the user types
+  function showPlaces() {
+    const box = $('rollBox'), inp = box.querySelector('.place-in'), ul = box.querySelector('.combo-list');
+    const q = showAll ? '' : inp.value.trim().toLowerCase();
+    const all = placeList(), cur = curPlace();
+    const hits = all.filter(([, n]) => !q || n.toLowerCase().includes(q));
+    const exact = q && all.some(([, n]) => n.toLowerCase() === q);
+    const typed = inp.value.trim();
+    ul.innerHTML = hits.map(([k, n]) => `<li role="option" data-k="${esc(k)}" class="${k === cur ? 'cur' : ''}">
+        <span>${esc(n)}</span>${st.admin && !/^\d+$/.test(k) ? `<button type="button" class="combo-del" data-del="${esc(k)}" aria-label="Remove ${esc(n)}">✕</button>` : ''}</li>`).join('')
+      + (q && !exact ? `<li role="option" class="combo-new" data-new="1"><span>“${esc(typed)}”</span><em>new place</em></li>` : '')
+      || '<li class="combo-empty">No places</li>';
+    ul.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+  }
+  let closedAt = 0;
+  function closePlaces() {
+    const box = $('rollBox'), ul = box.querySelector('.combo-list');
+    if (!ul) return;
+    if (!ul.hidden) closedAt = Date.now();
+    ul.hidden = true;
+    box.querySelector('.place-in').setAttribute('aria-expanded', 'false');
+    showAll = false;
+  }
+  // pick an existing place by key, or by the typed name (a new name is saved as a new place)
+  function commitPlace(k, typed) {
+    const inp = $('rollBox').querySelector('.place-in');
+    closePlaces();
+    if (k == null) {
+      const n = (typed == null ? inp.value : typed).trim().replace(/\s+/g, ' ').slice(0, 40);
+      if (!n) { inp.value = placeName(curPlace()); inp.blur(); return; }
+      const same = placeList().find(([, x]) => x.toLowerCase() === n.toLowerCase());
+      if (same) k = same[0];
+      else {
+        k = store.newKey();
+        const v = { n, ts: Date.now() };
+        st.places = Object.assign({}, st.places, { [k]: v });
+        store.set('places/' + k, v).then(() => Y.toast('New place saved: ' + n))
+          .catch((err) => { delete st.places[k]; st.rollStop = null; renderRoll(); Y.toast('Could not save the place: ' + err.message); });
+      }
+    }
+    if (k !== curPlace() || st.rollStop != null) choosePlace(k); // just looking keeps the automatic place
+    inp.value = placeName(k);
+    inp.blur();
     renderRoll();
+  }
+  const rb = $('rollBox');
+  rb.addEventListener('focusin', (e) => {
+    if (!e.target.matches('.place-in')) return;
+    // start empty so typing replaces the name; the current place stays visible as the hint
+    e.target.placeholder = e.target.value || 'Type or pick a place';
+    e.target.value = '';
+    showAll = true;
+    showPlaces();
   });
-  $('rollBox').addEventListener('submit', (e) => {
-    if (!e.target.matches('.place-add')) return;
-    e.preventDefault();
-    const n = e.target.querySelector('.place-new').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!n) return;
-    const same = placeList().find(([, x]) => x.toLowerCase() === n.toLowerCase());
-    if (same) { st.addingPlace = false; choosePlace(same[0]); renderRoll(); return; }
-    const k = store.newKey();
-    st.places = Object.assign({}, st.places, { [k]: { n, ts: Date.now() } });
-    st.addingPlace = false;
-    choosePlace(k);
-    renderRoll();
-    store.set('places/' + k, { n, ts: Date.now() }).then(() => Y.toast('Place added ✓'))
-      .catch((err) => { delete st.places[k]; st.rollStop = null; renderRoll(); Y.toast('Could not add the place: ' + err.message); });
+  rb.addEventListener('focusout', (e) => {
+    if (!e.target.matches('.place-in')) return;
+    // let a tap on a suggestion land first
+    setTimeout(() => {
+      if (document.activeElement === e.target) return;
+      const ul = rb.querySelector('.combo-list');
+      if (ul && !ul.hidden) commitPlace(null);
+    }, 150);
   });
-  $('rollBox').addEventListener('input', (e) => {
+  rb.addEventListener('keydown', (e) => {
+    if (!e.target.matches('.place-in')) return;
+    const ul = rb.querySelector('.combo-list'), opts = [...ul.querySelectorAll('li[data-k], li[data-new]')];
+    const i = opts.findIndex((o) => o.classList.contains('hl'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (ul.hidden) showPlaces();
+      const j = Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+      opts.forEach((o, x) => o.classList.toggle('hl', x === j));
+      opts[j] && opts[j].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const h = opts[i];
+      commitPlace(h && h.dataset.k != null ? h.dataset.k : null);
+    } else if (e.key === 'Escape') {
+      e.target.value = placeName(curPlace());
+      closePlaces();
+      e.target.blur();
+    }
+  });
+  rb.addEventListener('mousedown', (e) => { if (e.target.closest('.combo-list, .combo-arrow')) e.preventDefault(); }); // keep focus in the box
+  rb.addEventListener('input', (e) => {
+    if (e.target.matches('.place-in')) { showAll = false; showPlaces(); return; }
     if (!e.target.matches('.find')) return;
     const q = e.target.value.trim().toLowerCase();
-    $('rollBox').querySelectorAll('.person').forEach((b) => { b.hidden = q && !b.querySelector('.pn').textContent.toLowerCase().includes(q); });
+    rb.querySelectorAll('.person').forEach((b) => { b.hidden = q && !b.querySelector('.pn').textContent.toLowerCase().includes(q); });
   });
-  $('rollBox').addEventListener('click', (e) => {
-    if (e.target.closest('[data-place-cancel]')) { st.addingPlace = false; renderRoll(); return; }
+  // while the list is open, a tap outside only closes it (so it can't tick a name by accident)
+  document.addEventListener('click', (e) => {
+    const ul = rb.querySelector('.combo-list');
+    if (!ul || e.target.closest('#rollBox .combo')) return;
+    if (ul.hidden) { // the list may have just closed because the box lost focus on this same tap
+      if (Date.now() - closedAt < 600 && e.target.closest('#rollBox')) { e.preventDefault(); e.stopPropagation(); }
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const inp = rb.querySelector('.place-in');
+    if (document.activeElement === inp) inp.blur(); // its focusout saves what was typed
+    else commitPlace(null); // focus already left on this tap: save what was typed (or put the name back)
+  }, true);
+  rb.addEventListener('click', (e) => {
+    if (e.target.closest('.combo-arrow')) {
+      const ul = rb.querySelector('.combo-list'), inp = rb.querySelector('.place-in');
+      if (ul.hidden) { inp.focus(); showAll = true; showPlaces(); } else { inp.value = placeName(curPlace()); closePlaces(); inp.blur(); }
+      return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const k = del.dataset.del, n = placeName(k);
+      if (!confirm(`Remove the place "${n}"? Its attendance ticks are removed too.`)) return;
+      delete st.places[k];
+      if (st.rollStop === k) st.rollStop = null;
+      try { localStorage.removeItem(PLACE_KEY); } catch (err) { /* ignore */ }
+      Promise.all([store.set('places/' + k, null), store.set('att/' + k, null)]).catch((err) => Y.toast('Could not remove: ' + err.message));
+      rb.querySelector('.place-in').value = placeName(curPlace());
+      showPlaces();
+      renderRoll();
+      return;
+    }
+    const opt = e.target.closest('.combo-list li[data-k], .combo-list li[data-new]');
+    if (opt) { commitPlace(opt.dataset.k != null ? opt.dataset.k : null); return; }
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
     const mv = e.target.closest('[data-mv]');
     if (mv) { move(mv.closest('.person').dataset.pid, +mv.dataset.mv); return; }

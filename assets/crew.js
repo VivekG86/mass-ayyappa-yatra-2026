@@ -342,7 +342,11 @@
       delete st.places[k];
       if (st.rollStop === k) st.rollStop = null;
       try { localStorage.removeItem(PLACE_KEY); } catch (err) { /* ignore */ }
-      Promise.all([store.set('places/' + k, null), store.set('att/' + k, null)]).catch((err) => Y.toast('Could not remove: ' + err.message));
+      // ticks are removed name by name (the rules allow writes per person, not the whole place at once)
+      const clear = {};
+      Object.keys(st.att[k] || {}).forEach((pid) => { clear[pid] = null; });
+      Promise.all([store.set('places/' + k, null), Object.keys(clear).length ? store.update('att/' + k, clear) : null])
+        .catch((err) => Y.toast('Could not remove: ' + err.message));
       rb.querySelector('.place-in').value = placeName(curPlace());
       showPlaces();
       renderRoll();

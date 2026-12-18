@@ -110,6 +110,7 @@
   async function saveProfile(nm) {
     await store.set('profiles/' + st.uid, { f: nm.f, l: nm.l, ts: Date.now() });
     st.me = nm;
+    changed();
     localStorage.setItem('yatra-me', JSON.stringify(nm));
     // tick "who uses this phone" for them when the name clearly matches one traveller
     const claimed = await store.get('claims/' + st.uid).catch(() => null);
@@ -122,7 +123,7 @@
     if (profileChecked) return;
     profileChecked = true;
     store.get('profiles/' + st.uid).then((p) => {
-      if (p) { st.me = { f: p.f, l: p.l }; return; }
+      if (p) { st.me = { f: p.f, l: p.l }; localStorage.setItem('yatra-me', JSON.stringify(st.me)); changed(); return; }
       $('nameAsk').hidden = false;
     }).catch(() => {});
   }
@@ -160,8 +161,13 @@
         <div class="row"><button type="button" class="btn primary" data-who-save>Save</button>${st.editingMine ? '<button type="button" class="btn" data-who-cancel>Cancel</button>' : ''}</div></div>`;
     }
     if (compact) return '';
-    return `<div class="card join done"><div class="small">On this phone</div>
-      <div class="mine-names">${Y.crew.names(mine).map(esc).join(', ')}</div>
+    const me = st.me ? `${st.me.f} ${st.me.l}` : '';
+    const names = Y.crew.names(mine);
+    const same = me && names.length === 1 && names[0].toLowerCase() === me.toLowerCase();
+    return `<div class="card join done"><h2>📱 On this phone</h2>
+      ${me ? `<div class="me-name">👤&nbsp; ${esc(me)}</div>` : ''}
+      ${same ? '' : `<div class="small">Travelling with this phone</div>
+      <div class="mine-names">${names.map(esc).join(', ')}</div>`}
       <div class="row"><button type="button" class="btn" data-who-edit>Change</button>
       ${st.admin ? '<a class="btn" href="tracker.html">Coordinator tools →</a>' : ''}</div>
       ${st.admin ? '<div class="small role-note">✓ This phone is a coordinator</div>' : `<details class="coord-code"><summary class="small">Coordinator? Enter the coordinator code</summary>

@@ -99,7 +99,7 @@
   <!-- Yatra info (swamis) and Notification (coordinators). The bus-time panel below moves into whichever is open. -->
   <section class="view page" id="view-info" hidden>
     <div class="page-in">
-      <div class="card placeholder"><h2>ℹ️ Yatra information</h2><p class="small">Coming soon: everything swamis need to know about the yatra.</p></div>
+      <div class="card placeholder info-card"><h2>ℹ️ Yatra information</h2><p class="small">Coming soon: everything swamis need to know about the yatra.</p></div>
       <div class="bus-slot"></div>
     </div>
   </section>
@@ -117,10 +117,10 @@
 
   <div id="busPanel" hidden>
     <div>
-      <div class="card board" id="boardCard"></div>
       <div class="card" id="meCard"></div>
+      <div class="card board" id="boardCard"></div>
       <div class="card" id="alertCard">
-        <h2>Alarm &amp; notifications</h2>
+        <h2>Alarms &amp; notifications</h2>
         <div class="alert-row">
           <div><b>Bus-time alarm</b><div class="small" id="alarmHint">Rings, vibrates and flashes the screen when it is time to return, while this app is open on your screen.</div></div>
           <label class="switch"><input type="checkbox" id="alarmOn" checked><span></span></label>
@@ -137,12 +137,8 @@
         <p class="small" id="soundHint"></p>
       </div>
       <div class="card" id="installCard" hidden>
-        <h2>Install the app</h2>
+        <h2>📲 Install the app</h2>
         <div id="installBody"></div>
-      </div>
-      <div class="card">
-        <h2>Bus leaves at</h2>
-        <div id="boardList"></div>
       </div>
     </div>
   </div>

@@ -57,7 +57,6 @@
         ${myPids().length && aboard ? '<div class="aboard">✓ The coordinators have marked you on the bus</div>' : ''}`;
     }
     renderBar();
-    renderList();
     renderPush();
     renderInstall();
   }
@@ -72,18 +71,6 @@
       : `🚌 <b>Time to return to the bus!</b> (${t12(bb.at)})`;
   }
   $('boardBar').onclick = () => Y.showView('bus');
-
-  function renderList() {
-    const cur = Y.currentStop(progress, N);
-    const t = (ms) => Y.fmtTime(new Date(ms).toISOString(), T.tz);
-    $('boardList').innerHTML = S.slice(0, N - 1).map((s, i) => {
-      if (!s.depart) return '';
-      const done = progress.departed[i] != null;
-      const st = done ? `left ${t(progress.departed[i])}` : i === cur ? 'here now' : '';
-      return `<div class="bl ${done ? 'done' : ''} ${i === cur ? 'here' : ''}"><span>${esc(s.name)}</span>
-        <span class="bl-t">${Y.fmtDay(s.depart, T.tz).replace(/,.*/, '')} ${Y.fmtTime(s.depart, T.tz)}${s.changed ? '<span class="upd">updated</span>' : ''}${st ? `<em>${st}</em>` : ''}</span></div>`;
-    }).join('');
-  }
 
   // ---------- sound ----------
   // Sounds are built in the browser (no files to download) and "unlocked" on the first tap,

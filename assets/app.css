@@ -572,3 +572,14 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 .app-users summary { cursor: pointer; font-weight: 700; }
 .app-users .small { margin-top: 4px; }
 .join-form input[name="first"], .join-form input[name="last"] { text-transform: none; letter-spacing: 0; }
+
+/* ---------- Yatra info / Notification tab order ----------
+   On this phone → bus time → Yatra information → alarms & notifications → install app */
+#view-info .page-in, #view-notify .page-in { display: flex; flex-direction: column; }
+.bus-slot, #busPanel:not([hidden]), #busPanel > div { display: contents; }
+#meCard { order: 1; }
+#boardCard { order: 2; }
+.page-in > .placeholder { order: 3; }
+#alertCard { order: 4; }
+#installCard { order: 5; }
+.me-name { font-weight: 700; font-size: 17px; margin: 2px 0 8px; }

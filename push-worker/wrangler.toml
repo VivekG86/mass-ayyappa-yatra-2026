@@ -10,7 +10,7 @@ crons = ["* * * * *"]
 # phones that turned on notifications (create it with: npx wrangler kv namespace create SUBS)
 [[kv_namespaces]]
 binding = "SUBS"
-id = "PASTE_THE_KV_ID_HERE"
+id = "792ba21de0bb48d2a0b7e8c28e84301a"
 
 # lets a big group's notifications be split into several small sends (free plan limit)
 [[services]]
@@ -18,9 +18,9 @@ binding = "SELF"
 service = "yatra-push"
 
 [vars]
-FIREBASE_DB_URL = "https://YOUR-PROJECT-default-rtdb.firebaseio.com"
+FIREBASE_DB_URL = "https://mass-yatra-default-rtdb.firebaseio.com"
 TRIP_ID = "mass2026"
 TZ = "America/New_York"
 VAPID_SUBJECT = "https://vivekg86.github.io/mass-ayyappa-yatra-2026/"
-VAPID_PUBLIC = "PASTE_THE_PUBLIC_KEY_HERE"
+VAPID_PUBLIC = "BJHIcnP_erk55ZpjUYXt81F1kC8X6dv1sh-FGkfI1D8YdArLeKnYmA9ffcJvIwRCO0P7-GhByd_vhdpHL102IZU"
 # secrets (not in this file): VAPID_PRIVATE_JWK, ADMIN_KEY — see make-keys.mjs

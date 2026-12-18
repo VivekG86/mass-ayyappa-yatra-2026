@@ -71,9 +71,10 @@
     const open = new Set([...document.querySelectorAll('#foodEditors details[open]')].map((d) => d.dataset.i));
     const box = $('foodEditors');
     box.innerHTML = '';
-    S.forEach((s, i) => {
-      if (i === 0 || i === N - 1) return;
+    const keys = S.map((s, i) => String(i)).filter((i) => +i !== N - 1).concat(Object.keys(food).filter((k) => !S[k] && food[k]));
+    keys.forEach((i) => {
       const f = food[i] || {};
+      const s = { name: f.place || (S[i] ? S[i].name : i) };
       const its = Object.values(f.items || {}).filter((x) => x && x.n).sort((a, b) => (a.o ?? 0) - (b.o ?? 0));
       const d = document.createElement('details');
       d.className = 'ed';
@@ -81,7 +82,8 @@
       d.open = open.has(String(i));
       d.innerHTML = `<summary><span></span>${its.length ? `<span class="changed">${its.length} items</span>` : ''}</summary>
         <div class="body food-ed">
-          <label>Sponsor</label><input data-k="sponsor" maxlength="60" placeholder="e.g. Iyer family">
+          <label>Meal</label><input data-k="what" maxlength="40" placeholder="e.g. Afternoon lunch">
+          <label>Sponsors — one per line</label><textarea data-k="sponsor" rows="3" placeholder="e.g. Iyer family"></textarea>
           <label>Menu — one item per line</label><textarea data-k="items" rows="4" placeholder="Veg meals box&#10;Curd rice&#10;Kids meal"></textarea>
           <label>Choices close at (US Eastern)</label><input data-k="by" type="datetime-local">
           <label>Note for travellers</label><input data-k="note" maxlength="120" placeholder="e.g. Pick up at the canteen">
@@ -89,7 +91,8 @@
         </div>`;
       d.querySelector('summary span').textContent = s.name;
       d.querySelector('[data-save]').textContent = 'Save ' + s.name;
-      d.querySelector('[data-k="sponsor"]').value = f.sponsor || '';
+      d.querySelector('[data-k="sponsor"]').value = String(f.sponsor || '').split(/\s*,\s*/).join('\n');
+      d.querySelector('[data-k="what"]').value = f.what || '';
       d.querySelector('[data-k="items"]').value = its.map((x) => x.n).join('\n');
       d.querySelector('[data-k="by"]').value = f.by ? toInput(f.by) : '';
       d.querySelector('[data-k="note"]').value = f.note || '';
@@ -105,13 +108,16 @@
   function saveFood(i, d) {
     const v = (k) => d.querySelector(`[data-k="${k}"]`).value.trim();
     const lines = v('items').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20);
-    if (!lines.length) { say('foodMsg', 'Add at least one menu item.'); return; }
+    if (!lines.length && !v('sponsor')) { say('foodMsg', 'Add a sponsor or at least one menu item.'); return; }
     const old = {};
     Object.entries((food[i] && food[i].items) || {}).forEach(([k, it]) => { if (it && it.n) old[it.n.toLowerCase()] = k; });
     const items = {};
     lines.forEach((n, o) => { items[old[n.toLowerCase()] || 'm' + store.newKey().slice(-8)] = { n: n.slice(0, 40), o }; });
-    const next = { items, sponsor: v('sponsor') || null, note: v('note') || null, by: Y.fromInput(v('by'), T.utcOffset) };
-    store.set('food/' + i, next).then(() => say('foodMsg', 'Saved menu for ' + S[i].name + ' ✓', true))
+    const sponsor = v('sponsor').split('\n').map((x) => x.trim()).filter(Boolean).join(', ');
+    const keep = food[i] || {};
+    const next = { place: keep.place || null, at: keep.at || null, what: v('what') || null,
+      items: Object.keys(items).length ? items : null, sponsor: sponsor || null, note: v('note') || null, by: Y.fromInput(v('by'), T.utcOffset) };
+    store.set('food/' + i, next).then(() => say('foodMsg', 'Saved menu for ' + (keep.place || S[i].name) + ' ✓', true))
       .catch((e) => say('foodMsg', 'Could not save: ' + e.message));
   }
 

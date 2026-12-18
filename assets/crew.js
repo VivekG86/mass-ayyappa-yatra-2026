@@ -543,6 +543,23 @@
   // ---------- food ----------
   const items = (f) => Object.entries((f && f.items) || {}).filter(([, it]) => it && it.n).sort((a, b) => (a[1].o ?? 0) - (b[1].o ?? 0));
   const closed = (f) => f && f.by && Date.now() > f.by;
+  // A meal is usually at a stop (key = stop number); it can also have its own place and time
+  // (key like "e1", with place and at), e.g. the lunch before the yatra.
+  const stopMs = (k) => { const s = S[k]; return s ? new Date(s.arrive || s.depart).getTime() : 0; };
+  const mealAt = (k) => (st.food[k] && st.food[k].at) || stopMs(k);
+  const mealPlace = (k) => (st.food[k] && st.food[k].place) || (S[k] ? S[k].name : 'Meal');
+  const mealWhen = (k) => {
+    const f = st.food[k] || {}, s = S[k];
+    const day = Y.fmtDay(new Date(mealAt(k)).toISOString(), T.tz);
+    return [day, f.what, !f.at && s && s.arrive ? 'arrive ' + Y.fmtTime(s.arrive, T.tz) : ''].filter(Boolean).join(' · ');
+  };
+  const sponsorsHtml = (f) => {
+    if (!f.sponsor) return '';
+    const names = String(f.sponsor).split(/\s*[,\n]\s*/).filter(Boolean);
+    return names.length > 1
+      ? `<div class="sponsor">🙏 Sponsored by</div><ul class="sponsor-list">${names.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`
+      : `<div class="sponsor">🙏 Sponsored by <b>${esc(names[0])}</b></div>`;
+  };
   function totals(i) {
     const f = st.food[i], ord = st.orders[i] || {}, list = people();
     const count = {}, who = {};
@@ -558,7 +575,7 @@
   }
   function orderText(i) {
     const { f, count, who, none, noAnswer, list } = totals(i);
-    const lines = [`🍛 Food order — ${S[i].name}`, Y.fmtDay(S[i].arrive || S[i].depart, T.tz) + (S[i].arrive ? ', arriving ' + Y.fmtTime(S[i].arrive, T.tz) : '')];
+    const lines = [`🍛 Food order — ${mealPlace(i)}`, mealWhen(i)];
     if (f.sponsor) lines.push('Sponsor: ' + f.sponsor);
     lines.push('');
     items(f).forEach(([k, it]) => { if (count[k]) lines.push(`${it.n} × ${count[k]}`); });
@@ -571,10 +588,11 @@
     const box = $('foodBox');
     $('foodJoin').innerHTML = joinHtml('food');
     if (store.mode === 'off' || !st.member) { box.innerHTML = ''; return; }
-    const stops = Object.keys(st.food || {}).map(Number).filter((i) => st.food[i] && items(st.food[i]).length).sort((a, b) => a - b);
+    const stops = Object.keys(st.food || {}).filter((i) => { const f = st.food[i]; return f && (items(f).length || f.sponsor || f.note); })
+      .sort((a, b) => mealAt(a) - mealAt(b));
     if (!stops.length) { box.innerHTML = '<p class="small pad">No food menus yet. Coordinators add the sponsor and menu for each temple on the coordinator page.</p>'; return; }
     const openNow = new Set([...box.querySelectorAll('details.food[open]')].map((d) => d.dataset.i));
-    const firstOpen = stops.find((i) => st.progress.departed[i] == null) ?? stops[stops.length - 1];
+    const firstOpen = stops.find((i) => (S[i] && !st.food[i].at ? st.progress.departed[i] == null : mealAt(i) + 3600000 > Date.now())) ?? stops[stops.length - 1];
     const mine = mineValid();
     box.innerHTML = stops.map((i) => {
       const f = st.food[i], its = items(f), isClosed = closed(f), ord = st.orders[i] || {};
@@ -589,19 +607,23 @@
       };
       const others = st.admin ? people().filter(([pid]) => !rows.includes(pid)) : [];
       const open = openNow.size ? openNow.has(String(i)) : i === firstOpen;
-      if (!st.admin) { // swamis: view only — sponsor and menu
+      const head = `<summary><div><div class="fs">${esc(mealPlace(i))}</div><div class="small">${esc(mealWhen(i))}</div></div>`;
+      if (!st.admin || !its.length) { // swamis (and meals without a menu): view only — sponsors and menu
+        const myPick = its.length ? mine.map((pid) => { const o = ord[pid]; if (!o || !st.people[pid]) return '';
+          const what = o.none ? 'No food' : its.filter(([k]) => o[k]).map(([, it]) => it.n).join(', ');
+          return what ? `<div class="small"><b>${esc(st.people[pid].n)}</b>: ${esc(what)}</div>` : ''; }).join('') : '';
         return `<details class="card food" data-i="${i}" ${open ? 'open' : ''}>
-        <summary><div><div class="fs">${esc(S[i].name)}</div><div class="small">${Y.fmtDay(S[i].arrive || S[i].depart, T.tz)}${S[i].arrive ? ' · arrive ' + Y.fmtTime(S[i].arrive, T.tz) : ''}</div></div></summary>
-        ${f.sponsor ? `<div class="sponsor">🙏 Sponsored by <b>${esc(f.sponsor)}</b></div>` : ''}
-        ${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}
-        <h3 class="grp-h">Menu</h3>
-        <ul class="food-menu">${its.map(([, it]) => `<li>${esc(it.n)}</li>`).join('')}</ul>
+        ${head}</summary>
+        ${sponsorsHtml(f)}
+        ${f.note ? `<div class="small food-note">${esc(f.note)}</div>` : ''}
+        ${its.length ? `<h3 class="grp-h">Menu</h3><ul class="food-menu">${its.map(([, it]) => `<li>${esc(it.n)}</li>`).join('')}</ul>` : ''}
+        ${myPick ? `<h3 class="grp-h">Your choice</h3>${myPick}` : ''}
       </details>`;
       }
       return `<details class="card food" data-i="${i}" ${open ? 'open' : ''}>
-        <summary><div><div class="fs">${esc(S[i].name)}</div><div class="small">${Y.fmtDay(S[i].arrive || S[i].depart, T.tz)}${S[i].arrive ? ' · arrive ' + Y.fmtTime(S[i].arrive, T.tz) : ''}</div></div>
+        ${head}
           <span class="fcount">${list.length - noAnswer.length}/${list.length}</span></summary>
-        ${f.sponsor ? `<div class="sponsor">🙏 Sponsored by <b>${esc(f.sponsor)}</b></div>` : ''}
+        ${sponsorsHtml(f)}
         ${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}
         <div class="small ${isClosed ? 'warn' : ''}">${f.by ? (isClosed ? 'Orders closed ' : 'Choose by ') + dayT(f.by) : ''}</div>
         ${rows.length ? `<h3 class="grp-h">Your choice</h3>${rows.map(personRow).join('')}` : '<p class="small">Pick who uses this phone (Bus time tab) to choose food.</p>'}

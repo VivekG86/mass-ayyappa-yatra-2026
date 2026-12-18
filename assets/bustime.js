@@ -118,10 +118,67 @@
     })).then(() => { unlocked = true; renderSoundHint(); }).catch(() => {});
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  // ---------- vibration, screen flash and flashlight while an alarm rings ----------
+  // Vibration: Android only (iPhones do not let web apps vibrate). Flashlight: Android Chrome only, after the swami allows the camera once.
+  const torchOn = () => localStorage.getItem('yatra-torch') === 'on';
+  const torchPossible = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && /Android/i.test(navigator.userAgent);
+  let buzzT = null, torch = null, torchT = null;
+  async function openTorch() {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    const track = s.getVideoTracks()[0];
+    const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+    if (!caps.torch) { s.getTracks().forEach((t) => t.stop()); throw new Error('no torch'); }
+    return { s, track };
+  }
+  function closeTorch() {
+    clearInterval(torchT); torchT = null;
+    if (torch) { const t = torch; torch = null; t.track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}).finally(() => t.s.getTracks().forEach((x) => x.stop())); }
+  }
+  function startEffects() {
+    stopEffects();
+    document.body.classList.add('ringing');
+    if (navigator.vibrate) {
+      const buzz = () => navigator.vibrate([700, 300, 700, 300, 700]);
+      buzz(); buzzT = setInterval(buzz, 3000);
+    }
+    if (torchOn() && torchPossible) {
+      openTorch().then((t) => {
+        if (!document.body.classList.contains('ringing')) { t.s.getTracks().forEach((x) => x.stop()); return; }
+        torch = t; let on = false;
+        torchT = setInterval(() => { on = !on; t.track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }, 400);
+      }).catch(() => {});
+    }
+  }
+  function stopEffects() {
+    document.body.classList.remove('ringing');
+    clearInterval(buzzT); buzzT = null;
+    if (navigator.vibrate) navigator.vibrate(0);
+    closeTorch();
+  }
+  // flashlight setting (hidden on phones that cannot do it)
+  if (torchPossible) {
+    $('torchRow').hidden = false;
+    $('torchOn').checked = torchOn();
+    $('torchOn').onchange = async () => {
+      if (!$('torchOn').checked) { localStorage.setItem('yatra-torch', 'off'); $('torchHint').textContent = ''; return; }
+      $('torchHint').textContent = 'Allow the camera when asked: it is used only to blink the flashlight.';
+      try {
+        const t = await openTorch();
+        await t.track.applyConstraints({ advanced: [{ torch: true }] });
+        setTimeout(() => { t.track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}).finally(() => t.s.getTracks().forEach((x) => x.stop())); }, 600);
+        localStorage.setItem('yatra-torch', 'on');
+        $('torchHint').textContent = 'Flashlight will blink with the alarm ✓';
+      } catch (e) {
+        $('torchOn').checked = false; localStorage.setItem('yatra-torch', 'off');
+        $('torchHint').textContent = 'This phone does not let the app use the flashlight. The screen will still flash.';
+      }
+    };
+  }
+
   // shared with help.js, which rings the same loud sound for help alerts
   Y.sound = {
-    ring() { if (!alarmOn()) return; alarmSnd.currentTime = 0; alarmSnd.play().catch(() => {}); if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 600, 250, 1200]); },
-    stop() { alarmSnd.pause(); },
+    ring() { if (!alarmOn()) return; alarmSnd.currentTime = 0; alarmSnd.play().catch(() => {}); startEffects(); },
+    stop() { alarmSnd.pause(); stopEffects(); },
     unlocked: () => unlocked,
   };
 
@@ -141,13 +198,14 @@
     if (alarmOn()) {
       alarmSnd.currentTime = 0;
       alarmSnd.play().catch(() => {});
-      if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 600, 250, 1200]);
+      startEffects();
       clearTimeout(alarmStopT);
-      alarmStopT = setTimeout(() => alarmSnd.pause(), 3 * 60000); // stop ringing after 3 minutes
+      alarmStopT = setTimeout(() => { alarmSnd.pause(); stopEffects(); }, 3 * 60000); // stop ringing after 3 minutes
     }
   }
   function stopAlarm() {
     alarmSnd.pause();
+    stopEffects();
     clearTimeout(alarmStopT);
     $('alarm').hidden = true;
   }

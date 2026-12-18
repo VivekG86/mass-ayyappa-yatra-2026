@@ -506,3 +506,9 @@ body:not([data-role="admin"]) .appnav [data-view="roll"] { display: none; }
 .help-alarm .help-actions { display: grid; gap: 10px; }
 .help-alarm .big { background: #fff; color: var(--red); }
 .help-alarm .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); text-decoration: none; text-align: center; }
+
+/* screen flash while an alarm rings (2 flashes a second: below the 3/s photosensitivity limit) */
+body.ringing .alarm:not([hidden]) { animation: alarmFlash .5s steps(1) infinite; }
+@keyframes alarmFlash { 0% { background: rgba(192,57,43,.98); } 50% { background: #fff; } }
+body.ringing .alarm:not([hidden]) .alarm-in { padding: 18px; border-radius: 20px; background: rgba(125,29,18,.92); }
+@media (prefers-reduced-motion: reduce) { body.ringing .alarm:not([hidden]) { animation: alarmBg 1s infinite; } }

@@ -76,8 +76,12 @@
       <div class="card" id="alertCard">
         <h2>Alarm &amp; notifications</h2>
         <div class="alert-row">
-          <div><b>Alarm sound</b><div class="small">Rings when it is time to return, while this app is open on your screen.</div></div>
+          <div><b>Alarm sound</b><div class="small">Rings, vibrates and flashes the screen when it is time to return, while this app is open on your screen.</div></div>
           <label class="switch"><input type="checkbox" id="alarmOn" checked><span></span></label>
+        </div>
+        <div class="alert-row" id="torchRow" hidden>
+          <div><b>Flashlight blinks</b><div class="small" id="torchHint">The phone's flashlight blinks with the alarm (screen flashing and vibration are always on).</div></div>
+          <label class="switch"><input type="checkbox" id="torchOn"><span></span></label>
         </div>
         <div class="alert-row">
           <div><b>Phone notifications</b><div class="small" id="pushHint">Bus-time reminders and help alerts — even when the phone is locked.</div></div>

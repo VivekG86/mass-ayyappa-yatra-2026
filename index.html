@@ -31,7 +31,7 @@
 
   <button id="boardBar" class="board-bar" type="button" hidden></button>
 
-  <div class="layout view" id="view-trip">
+  <div class="layout view" id="view-trip" hidden>
     <div class="mapwrap">
       <div id="map" aria-label="Map of the yatra route"></div>
       <div id="floaters" aria-hidden="true"></div>
@@ -104,7 +104,7 @@
     </div>
   </section>
 
-  <section class="view page" id="view-roll" hidden>
+  <section class="view page" id="view-roll">
     <div class="page-in">
       <div id="rollJoin"></div>
       <div id="rollBox"></div>
@@ -112,10 +112,10 @@
   </section>
 
   <nav class="appnav" aria-label="Sections">
+    <button type="button" data-view="roll"><i>✅</i><span>Roll call</span></button>
     <button type="button" data-view="trip"><i>🗺️</i><span>Trip</span></button>
     <button type="button" data-view="bus"><i>⏰</i><span>Bus time</span></button>
     <button type="button" data-view="food"><i>🍛</i><span>Food</span></button>
-    <button type="button" data-view="roll"><i>✅</i><span>Roll call</span></button>
   </nav>
 
   <div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarmTitle" hidden>

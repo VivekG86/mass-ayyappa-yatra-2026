@@ -5,9 +5,9 @@ Everything is free: no app store, no paid map keys, no server to rent.
 
 | Tab / page | Who uses it | What it does |
 |------------|-------------|--------------|
+| **Roll call** (opens first) | Travellers and coordinators | Everyone's name for the stop being left: who is on the bus, who is missing |
 | **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions |
 | **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
-| **Roll call** | Travellers and coordinators | Everyone's name for the stop being left: who is on the bus, who is missing |
 | **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
 | `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list, food menus, trip code |
 

@@ -1,11 +1,12 @@
 // App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const views = ['trip', 'bus', 'food', 'roll'];
+  const views = ['roll', 'trip', 'bus', 'food'];
+  const HOME = 'roll'; // the screen the app opens on
 
-  // ---------- views (#bus, #food, #roll) ----------
+  // ---------- views (#trip, #bus, #food; Roll call is the home screen) ----------
   function show(v) {
-    if (!views.includes(v)) v = 'trip';
+    if (!views.includes(v)) v = HOME;
     views.forEach((x) => { $('view-' + x).hidden = x !== v; });
     document.querySelectorAll('.appnav button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
     document.body.dataset.view = v;
@@ -15,14 +16,14 @@
   document.querySelectorAll('.appnav button').forEach((b) => {
     b.onclick = () => {
       const v = b.dataset.view;
-      history.replaceState(null, '', v === 'trip' ? location.pathname + location.search : '#' + v);
+      history.replaceState(null, '', v === HOME ? location.pathname + location.search : '#' + v);
       show(v);
       window.scrollTo(0, 0);
     };
   });
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));
-  window.Yatra.showView = (v) => { location.hash = v === 'trip' ? '' : v; show(v); };
+  window.Yatra.showView = (v) => { location.hash = v === HOME ? '' : v; show(v); };
 
   // ---------- toast ----------
   let toastT = null;

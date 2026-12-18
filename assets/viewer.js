@@ -47,6 +47,18 @@
   const routeLine = L.polyline(ROUTE, { color: '#1d1a17', weight: 4, opacity: 0.35, dashArray: '6 8' }).addTo(map);
   const trailLine = L.polyline([], { color: '#e8670c', weight: 5, opacity: 0.9 }).addTo(map);
   map.fitBounds(routeLine.getBounds(), { padding: [24, 24] });
+  // The map starts on a hidden tab (Roll call is the home screen): size and frame it the first time it is shown.
+  let mapShown = false;
+  window.addEventListener('yatra:view', (e) => {
+    if (e.detail !== 'trip') return;
+    setTimeout(() => {
+      map.invalidateSize();
+      if (mapShown) return;
+      mapShown = true;
+      if (map.hasLayer(vanMarker)) map.setView(vanMarker.getLatLng(), 11);
+      else map.fitBounds(routeLine.getBounds(), { padding: [24, 24] });
+    }, 0);
+  });
 
   // Ayyappa picture for the Ayyappa temple stop: put your own image at assets/ayyappa.png.
   // Until then (or if it fails to load) a temple symbol is shown instead.

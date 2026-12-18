@@ -107,23 +107,36 @@
     if (!ranked.length || (ranked[1] && ranked[1][1] === ranked[0][1])) return null;
     return ranked[0][0];
   }
-  async function saveProfile(nm) {
-    await store.set('profiles/' + st.uid, { f: nm.f, l: nm.l, ts: Date.now() });
-    st.me = nm;
+  async function saveProfile(nm, rematch) {
+    const rec = { f: nm.f, l: nm.l, ts: Date.now() };
+    if (nm.k) rec.k = nm.k;
+    await store.set('profiles/' + st.uid, rec);
+    st.me = { f: nm.f, l: nm.l, k: nm.k || '' };
+    localStorage.setItem('yatra-me', JSON.stringify(st.me));
     changed();
-    localStorage.setItem('yatra-me', JSON.stringify(nm));
-    // tick "who uses this phone" for them when the name clearly matches one traveller
+    // link this phone to the travellers on the list whose names fit (the swami, and the child if given)
     const claimed = await store.get('claims/' + st.uid).catch(() => null);
-    if (claimed && Object.keys(claimed).length) return;
-    const pid = matchPerson(nm, await store.get('people').catch(() => null));
-    if (pid) await store.set('claims/' + st.uid, { [pid]: true }).catch(() => {});
+    if (!rematch && claimed && Object.keys(claimed).length) return;
+    const ppl = await store.get('people').catch(() => null);
+    const v = {};
+    const me = matchPerson(nm, ppl);
+    if (me) v[me] = true;
+    if (nm.k) { // a child's first name alone: try it with the family name first
+      const kw = words(nm.k);
+      const kid = (kw.length === 1 && matchPerson({ f: nm.k, l: nm.l }, ppl)) || matchPerson({ f: nm.k, l: '' }, ppl);
+      if (kid && kid !== me) v[kid] = true;
+    }
+    if (!Object.keys(v).length && !rematch) return;
+    await store.set('claims/' + st.uid, Object.keys(v).length ? v : null).catch(() => {});
+    st.mine = Object.keys(v);
+    changed();
   }
   let profileChecked = false;
   function checkProfile() {
     if (profileChecked) return;
     profileChecked = true;
     store.get('profiles/' + st.uid).then((p) => {
-      if (p) { st.me = { f: p.f, l: p.l }; localStorage.setItem('yatra-me', JSON.stringify(st.me)); changed(); return; }
+      if (p) { st.me = { f: p.f, l: p.l, k: p.k || '' }; localStorage.setItem('yatra-me', JSON.stringify(st.me)); changed(); return; }
       $('nameAsk').hidden = false;
     }).catch(() => {});
   }
@@ -150,24 +163,21 @@
         </form>
         <p class="warn" data-join-err></p></div>`;
     }
-    const mine = mineValid();
-    if (!mine.length || st.editingMine) {
-      const list = people();
-      if (!list.length) return `<div class="card join"><h2>Who uses this phone?</h2><p class="small">The coordinators haven't added the traveller list yet.</p></div>`;
-      return `<div class="card join"><h2>Who uses this phone?</h2>
-        <p class="small">Tick yourself and any family members travelling with you.</p>
-        <input class="find" type="search" placeholder="Search names" data-who-find>
-        <div class="who-list">${list.map(([pid, p]) => `<label data-name="${esc(p.n.toLowerCase())}"><input type="checkbox" value="${pid}" ${(st.pick || new Set(st.mine)).has(pid) ? 'checked' : ''}> ${esc(p.n)}</label>`).join('')}</div>
-        <div class="row"><button type="button" class="btn primary" data-who-save>Save</button>${st.editingMine ? '<button type="button" class="btn" data-who-cancel>Cancel</button>' : ''}</div></div>`;
+    // the name form (Change): own first and last name, and a child's name if one travels too
+    if (st.editingMine && !compact) {
+      const m = st.me || {};
+      return `<form class="card join name-edit" data-name-edit><h2>📱 On this phone</h2>
+        <label class="small" for="neF">First name</label><input id="neF" name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" value="${esc(m.f || '')}" required>
+        <label class="small" for="neL">Last name</label><input id="neL" name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" value="${esc(m.l || '')}" required>
+        <label class="small" for="neK">Child's name <span class="muted">(optional, if your child travels with you)</span></label><input id="neK" name="kid" autocapitalize="words" maxlength="40" value="${esc(m.k || '')}">
+        <p class="warn" data-name-err></p>
+        <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-who-cancel>Cancel</button></div></form>`;
     }
     if (compact) return '';
     const me = st.me ? `${st.me.f} ${st.me.l}` : '';
-    const names = Y.crew.names(mine);
-    const same = me && names.length === 1 && names[0].toLowerCase() === me.toLowerCase();
     return `<div class="card join done"><h2>📱 On this phone</h2>
-      ${me ? `<div class="me-name">👤&nbsp; ${esc(me)}</div>` : ''}
-      ${same ? '' : `<div class="small">Travelling with this phone</div>
-      <div class="mine-names">${names.map(esc).join(', ')}</div>`}
+      ${me ? `<div class="me-name">👤&nbsp; ${esc(me)}</div>` : '<div class="small">Your name is not saved yet.</div>'}
+      ${st.me && st.me.k ? `<div class="kid-name">🧒&nbsp; ${esc(st.me.k)}</div>` : ''}
       <div class="row"><button type="button" class="btn" data-who-edit>Change</button>
       ${st.admin ? '<a class="btn" href="tracker.html">Coordinator tools →</a>' : ''}</div>
       ${st.admin ? '<div class="small role-note">✓ This phone is a coordinator</div>' : `<details class="coord-code"><summary class="small">Coordinator? Enter the coordinator code</summary>
@@ -222,6 +232,16 @@
         .catch((err) => Y.toast('Could not save: ' + err.message));
     } else if (t.matches('[data-who-edit]')) { st.editingMine = true; changed(); }
     else if (t.matches('[data-who-cancel]')) { st.editingMine = false; st.pick = null; changed(); }
+  });
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-name-edit]');
+    if (!f) return;
+    e.preventDefault();
+    const nm = { f: cleanName(f.first.value), l: cleanName(f.last.value), k: String(f.kid.value || '').trim().replace(/\s+/g, ' ').slice(0, 40) };
+    const err = f.querySelector('[data-name-err]');
+    if (!nm.f || !nm.l) { err.textContent = 'Please enter your first and last name.'; return; }
+    saveProfile(nm, true).then(() => { st.editingMine = false; changed(); Y.toast('Saved ✓'); })
+      .catch((x) => { err.textContent = 'Could not save: ' + x.message; });
   });
 
   // ---------- attendance ----------
@@ -322,12 +342,12 @@
     const onApp = {};
     Object.entries(st.claimsAll || {}).forEach(([uid, c]) => Object.keys(c || {}).forEach((pid) => {
       const pr = st.profiles[uid];
-      (onApp[pid] = onApp[pid] || []).push(pr ? `${pr.f} ${pr.l}` : 'a phone');
+      (onApp[pid] = onApp[pid] || []).push(pr ? `${pr.f} ${pr.l}${pr.k ? ' + ' + pr.k : ''}` : 'a phone');
     }));
     const covered = list.filter(([pid]) => onApp[pid]);
     const notYet = list.filter(([pid]) => !onApp[pid]).map(([, p]) => p.n);
     const unmatched = Object.entries(st.profiles || {}).filter(([uid]) => !Object.keys((st.claimsAll || {})[uid] || {}).length)
-      .map(([, pr]) => `${pr.f} ${pr.l}`);
+      .map(([, pr]) => `${pr.f} ${pr.l}${pr.k ? ' + ' + pr.k : ''}`);
     box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 ${covered.length} of ${list.length} on the app · ${Object.keys(st.profiles || {}).length} sign-ins</summary>
       ${notYet.length ? `<div class="small"><b>Not on the app yet (${notYet.length}):</b> ${notYet.map(esc).join(', ')}</div>` : '<div class="small">Everyone is on the app 🙏</div>'}
       ${unmatched.length ? `<div class="small"><b>Signed in, name not on the list (${unmatched.length}):</b> ${unmatched.map(esc).join(', ')}</div>` : ''}
@@ -634,9 +654,10 @@
     renderRoll();
     renderFood();
     const me = $('meCard');
+    if (me.matches('form') && st.editingMine) return; // don't redraw while the name is being typed
     const h = joinHtml('');
     me.hidden = !h;
-    if (h) me.outerHTML = h.replace('<div class="card join', '<div id="meCard" class="card join');
+    if (h) me.outerHTML = h.replace(/^<(div|form) class="card join/, '<$1 id="meCard" class="card join');
   }
   renderAll();
   setInterval(() => { if (document.body.dataset.view === 'food') renderFood(); }, 60000); // close orders on time

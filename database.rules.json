@@ -130,6 +130,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "k": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
             }
           }
         },

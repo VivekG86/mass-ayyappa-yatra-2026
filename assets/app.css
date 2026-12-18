@@ -583,3 +583,7 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 #alertCard { order: 4; }
 #installCard { order: 5; }
 .me-name { font-weight: 700; font-size: 17px; margin: 2px 0 8px; }
+.kid-name { font-weight: 600; font-size: 15px; margin: -4px 0 8px; }
+.name-edit label { display: block; margin: 8px 0 4px; }
+.name-edit input { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.name-edit .muted { color: var(--muted); }

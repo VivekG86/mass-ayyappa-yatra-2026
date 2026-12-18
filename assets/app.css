@@ -560,3 +560,5 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 .placeholder h2 { margin-bottom: 4px; }
 .food-menu { margin: 6px 0 2px; padding-left: 20px; }
 .food-menu li { margin: 2px 0; }
+.warn-inline { color: #c0392b; }
+#alarmSnooze { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); }

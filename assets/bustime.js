@@ -184,14 +184,28 @@
 
   const alarmOn = () => localStorage.getItem('yatra-alarm') !== 'off';
   $('alarmOn').checked = alarmOn();
-  $('alarmOn').onchange = () => { localStorage.setItem('yatra-alarm', $('alarmOn').checked ? 'on' : 'off'); renderSoundHint(); };
+  $('alarmOn').onchange = () => {
+    localStorage.setItem('yatra-alarm', $('alarmOn').checked ? 'on' : 'off');
+    if (!$('alarmOn').checked) stopAlarm();
+    renderSoundHint();
+  };
+  function renderAlarmHint() {
+    $('alarmHint').innerHTML = alarmOn()
+      ? 'Rings, vibrates and flashes the screen when it is time to return, while this app is open on your screen.'
+      : '<b class="warn-inline">Off</b> — you will only see the countdown. Please keep it on so you don’t miss the bus.';
+  }
   function renderSoundHint() {
+    renderAlarmHint();
     $('soundHint').textContent = alarmOn() && !unlocked && active()
       ? 'Tap anywhere on the screen once so the alarm is allowed to ring.' : '';
   }
 
-  let alarmStopT = null;
+  let alarmStopT = null, snoozeT = null, last = null;
+  const SNOOZE_MIN = 2;
   function startAlarm(title, body, test) {
+    clearTimeout(snoozeT);
+    last = { title, body, test, at: bb && bb.at };
+    $('alarmSnooze').hidden = false;
     $('alarmTitle').textContent = title || 'Time to return to the bus!';
     $('alarmBody').textContent = body || '';
     $('alarm').hidden = false;
@@ -217,7 +231,18 @@
     }
     Y.toast(text, 8000);
   }
-  $('alarmStop').onclick = stopAlarm;
+  $('alarmStop').onclick = () => { clearTimeout(snoozeT); stopAlarm(); };
+  // Snooze: quiet now, ring again in 2 minutes, unless the return time was cleared/changed or the coordinators marked this phone's people on the bus
+  $('alarmSnooze').onclick = () => {
+    stopAlarm();
+    const l = last;
+    clearTimeout(snoozeT);
+    snoozeT = setTimeout(() => {
+      if (!l.test && !(active() && bb.at === l.at && !(myPids().length && allAboard()))) return;
+      startAlarm(l.title, l.body, l.test);
+    }, SNOOZE_MIN * 60000);
+    Y.toast(`😴 Snoozed — the alarm rings again at ${t12(Date.now() + SNOOZE_MIN * 60000)}`, 5000);
+  };
   $('testAlarm').onclick = () => {
     unlock();
     startAlarm('Test alarm 🔔', 'This is how the alarm sounds when it is time to return to the bus. Turn your volume up.', true);
@@ -276,15 +301,15 @@
   let pushOn = false;
   function renderPush() {
     const hint = $('pushHint'), btn = $('pushBtn');
+    $('pushSwitch').hidden = false;
+    btn.checked = pushOn;
     btn.hidden = false;
-    btn.textContent = pushOn ? 'Turn off' : 'Turn on';
-    btn.classList.toggle('primary', !pushOn);
     const base = 'Bus-time reminders and help alerts — even when the phone is locked.';
-    if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; btn.hidden = true; }
-    else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; btn.hidden = true; }
-    else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; btn.hidden = true; }
-    else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; btn.hidden = true; }
-    else hint.textContent = pushOn ? 'On ✓ — you will get bus-time reminders and help alerts on this phone.' : base;
+    if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; $('pushSwitch').hidden = true; }
+    else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; $('pushSwitch').hidden = true; }
+    else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; $('pushSwitch').hidden = true; }
+    else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; $('pushSwitch').hidden = true; }
+    else hint.innerHTML = pushOn ? 'On ✓ — bus-time reminders and help alerts reach this phone even when it is locked.' : base + ' <b class="warn-inline">Off</b>';
   }
   const b64 = (s) => {
     const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
@@ -313,9 +338,9 @@
     localStorage.removeItem('yatra-push');
     renderPush();
   }
-  $('pushBtn').onclick = () => {
+  $('pushBtn').onchange = () => {
     unlock();
-    (pushOn ? unsubscribe() : subscribe(false)).catch((e) => Y.toast('Could not change notifications: ' + e.message, 6000));
+    (pushOn ? unsubscribe() : subscribe(false)).catch((e) => { renderPush(); Y.toast('Could not change notifications: ' + e.message, 6000); });
   };
   if (pushCapable && PUSH.url && PUSH.publicKey && store.mode === 'live' && localStorage.getItem('yatra-push') === '1' && Notification.permission === 'granted') {
     subscribe(true).catch(() => {}); // re-register each time the app opens, in case the phone renewed it

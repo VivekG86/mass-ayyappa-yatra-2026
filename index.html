@@ -108,7 +108,7 @@
       <div class="card" id="alertCard">
         <h2>Alarm &amp; notifications</h2>
         <div class="alert-row">
-          <div><b>Alarm sound</b><div class="small">Rings, vibrates and flashes the screen when it is time to return, while this app is open on your screen.</div></div>
+          <div><b>Bus-time alarm</b><div class="small" id="alarmHint">Rings, vibrates and flashes the screen when it is time to return, while this app is open on your screen.</div></div>
           <label class="switch"><input type="checkbox" id="alarmOn" checked><span></span></label>
         </div>
         <div class="alert-row" id="torchRow" hidden>
@@ -117,7 +117,7 @@
         </div>
         <div class="alert-row">
           <div><b>Phone notifications</b><div class="small" id="pushHint">Bus-time reminders and help alerts — even when the phone is locked.</div></div>
-          <button type="button" class="btn small-btn" id="pushBtn">Turn on</button>
+          <label class="switch" id="pushSwitch"><input type="checkbox" id="pushBtn"><span></span></label>
         </div>
         <div class="row"><button type="button" class="btn" id="testAlarm">🔔 Test the alarm</button></div>
         <p class="small" id="soundHint"></p>
@@ -170,6 +170,7 @@
       <div class="alarm-title" id="alarmTitle">Time to return to the bus!</div>
       <div class="alarm-body" id="alarmBody"></div>
       <button type="button" class="big" id="alarmStop">OK — I'm coming 🙏</button>
+      <button type="button" class="btn" id="alarmSnooze">😴 Snooze 2 minutes</button>
     </div>
   </div>
   <div id="helpAlarm" class="alarm help-alarm" role="alertdialog" aria-labelledby="helpTitle" hidden>

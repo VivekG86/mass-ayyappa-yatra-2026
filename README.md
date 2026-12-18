@@ -12,11 +12,11 @@ Everything is free: no app store, no paid map keys, no server to rent.
 | **Help** | Everyone with a code | 🆘 button: every swami's and coordinator's phone rings, shows who needs help, the reason and (if shared) where they are. "I'm on my way" tells the swami help is coming |
 | `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list with phone numbers, food menus, both trip codes |
 
-**Two trip codes.** The map, itinerary and prayer reactions are public.
+**Two trip codes.** Nothing is visible without a code: a phone without one sees only the code screen, and the database refuses every read.
 - **Swami code**: food choices, bus-time alarms and the Help button. Share it in the yatra WhatsApp group.
 - **Coordinator code**: everything above plus Attendance, phone numbers, return times and `tracker.html`.
   Share it only with coordinators: it shows everyone's phone numbers. Codes are not case-sensitive.
-Both codes are set on `tracker.html` and kept only in the database, never in this repo. So are phone numbers, which only coordinator phones can read.
+Both codes are set on `tracker.html` and kept only in the database, never in this repo. The push worker signs in with the swami code (its `JOIN_CODE` secret): if you change the swami code, update it with `npx wrangler secret put JOIN_CODE`. So are phone numbers, which only coordinator phones can read.
 
 ## 1. Set up the free database (about 10 min, one time)
 

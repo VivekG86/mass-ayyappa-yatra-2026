@@ -66,13 +66,12 @@
   showCount();
   if (LIVE) {
     ref = firebase.database().ref('trips/' + T.id);
-    window.Yatra.store.ready.then(() => {
-      ref.child('counts/total').on('value', (s) => { total = s.val() || 0; showCount(); });
-      ref.child('reactions').limitToLast(1).on('child_added', (s) => {
-        const r = s.val();
-        if (mine.has(s.key) || !r || !r.ts || r.ts < loadedAt - 5000) return;
-        float(r.e, r.n || '');
-      });
-    }).catch(() => {});
+    const store = window.Yatra.store;
+    store.on('counts/total', (v) => { total = v || 0; showCount(); });
+    store.listen('reactions', (s) => {
+      const r = s.val();
+      if (mine.has(s.key) || !r || !r.ts || r.ts < loadedAt - 5000) return;
+      float(r.e, r.n || '');
+    }, { event: 'child_added', limit: 1 });
   }
 })();

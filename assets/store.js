@@ -23,13 +23,37 @@
       });
     });
     let adminP = null;
+    // Nothing is readable without a trip code. Reads start after sign-in; a refused read waits and is
+    // tried again when this phone gets access (the code is entered), see 'yatra:access' below.
+    const waiting = new Set();
+    function listen(p, cb, opts) {
+      opts = opts || {};
+      const ev = opts.event || 'value';
+      let q = null, h = null, stopped = false;
+      const attach = () => {
+        if (stopped) return;
+        q = db.ref(full(p));
+        if (opts.limit) q = q.limitToLast(opts.limit);
+        h = q.on(ev, (s) => (ev === 'value' ? cb(s.val()) : cb(s)), (e) => {
+          if (/permission/i.test(e.code || e.message)) waiting.add(attach);
+          if (opts.onErr) opts.onErr(e);
+        });
+      };
+      ready.then(attach).catch(() => {});
+      return () => { stopped = true; waiting.delete(attach); if (q) q.off(ev, h); };
+    }
+    function retryWaiting() {
+      [0, 1500, 4000, 9000].forEach((ms) => setTimeout(() => {
+        const list = [...waiting];
+        waiting.clear();
+        list.forEach((f) => f());
+      }, ms));
+    }
+    window.addEventListener('yatra:access', retryWaiting);
     return {
       ready,
-      on(p, cb, onErr) {
-        const r = db.ref(full(p));
-        const h = r.on('value', (s) => cb(s.val()), (e) => onErr && onErr(e));
-        return () => r.off('value', h);
-      },
+      on(p, cb, onErr) { return listen(p, cb, { onErr }); },
+      listen,
       get(p) { return db.ref(full(p)).once('value').then((s) => s.val()); },
       set(p, v) { return db.ref(full(p)).set(v); },
       update(p, o) { return db.ref(full(p)).update(o); },
@@ -52,6 +76,7 @@
     return {
       ready: new Promise(() => {}),
       on() { return () => {}; },
+      listen() { return () => {}; },
       get: no, set: no, update: no,
       newKey() { return ''; },
       onConnected(cb) { cb(false); },

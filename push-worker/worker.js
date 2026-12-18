@@ -7,7 +7,9 @@
 //    this sends "A swami needs help" to every phone (once per alert). The cron also checks, in case that call was lost.
 // Standard Web Push (RFC 8030/8291/8292): works with Chrome/Android, Safari/iPhone (installed app), Firefox, Edge.
 //
-// Settings (wrangler.toml [vars] + secrets): FIREBASE_DB_URL, TRIP_ID, TZ, VAPID_PUBLIC, VAPID_SUBJECT,
+// The database is readable only with a trip code, so the worker signs in like a phone: an anonymous Firebase
+// user that has entered the swami code (secret JOIN_CODE; update it if the coordinators change the code).
+// Settings (wrangler.toml [vars] + secrets): FIREBASE_DB_URL, FIREBASE_API_KEY, TRIP_ID, TZ, VAPID_PUBLIC, VAPID_SUBJECT, JOIN_CODE,
 // secrets VAPID_PRIVATE_JWK and ADMIN_KEY, KV namespace SUBS, optional service binding SELF (to itself).
 
 const REMIND = [15, 5, 0];
@@ -71,7 +73,7 @@ export default {
 
 // ---------- the minute-by-minute check ----------
 async function checkBoardBy(env, now) {
-  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/boardBy.json`);
+  const r = await dbGet(env, 'boardBy');
   if (!r.ok) return;
   const bb = await r.json();
   if (!bb || typeof bb.at !== 'number') return;
@@ -90,12 +92,40 @@ async function checkBoardBy(env, now) {
   }
 }
 
+// ---------- reading the database as a joined phone ----------
+async function dbGet(env, path, query) {
+  const url = (tok) => `${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/${path}.json?auth=${tok}${query ? '&' + query : ''}`;
+  let r = await fetch(url(await idToken(env)));
+  if (r.status === 401) r = await fetch(url(await idToken(env, true))); // token or code changed: sign in again
+  return r;
+}
+async function idToken(env, fresh) {
+  const saved = fresh ? null : JSON.parse((await env.SUBS.get('auth')) || 'null');
+  if (saved && saved.exp > Date.now() + 120000) return saved.idToken;
+  const key = env.FIREBASE_API_KEY;
+  const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((x) => (x.ok ? x.json() : null));
+  let a = null;
+  if (saved && saved.refreshToken) { // renew the hourly token
+    const t = await post(`https://securetoken.googleapis.com/v1/token?key=${key}`, { grant_type: 'refresh_token', refresh_token: saved.refreshToken });
+    if (t) a = { idToken: t.id_token, refreshToken: t.refresh_token, uid: t.user_id, exp: Date.now() + t.expires_in * 1000 };
+  }
+  if (!a) { // new anonymous user, then enter the swami code
+    const t = await post(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${key}`, { returnSecureToken: true });
+    if (!t) throw new Error('Firebase sign-in failed');
+    a = { idToken: t.idToken, refreshToken: t.refreshToken, uid: t.localId, exp: Date.now() + t.expiresIn * 1000 };
+    await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/members/${a.uid}.json?auth=${a.idToken}`,
+      { method: 'PUT', body: JSON.stringify(String(env.JOIN_CODE || '').toUpperCase()) });
+  }
+  await env.SUBS.put('auth', JSON.stringify(a));
+  return a.idToken;
+}
+
 // ---------- help alerts ----------
 const HELP_FRESH = 10 * 60000; // only alerts from the last 10 minutes are sent
 async function sendHelp(env, id, now) {
   if (!/^[-\w]{10,40}$/.test(id)) return { sent: 0, why: 'bad id' };
   if (await env.SUBS.get('help:' + id)) return { sent: 0, why: 'already sent' };
-  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/helpPing/${id}.json`);
+  const r = await dbGet(env, `helpPing/${id}`);
   const ping = r.ok ? await r.json() : null;
   if (!ping || typeof ping.ts !== 'number' || now - ping.ts > HELP_FRESH || ping.ts - now > 60000) return { sent: 0, why: 'no fresh alert' };
   await env.SUBS.put('help:' + id, String(now), { expirationTtl: 86400 });
@@ -106,7 +136,7 @@ async function sendHelp(env, id, now) {
 }
 async function checkHelp(env, now) {
   const q = `orderBy=%22ts%22&startAt=${now - HELP_FRESH}`;
-  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/helpPing.json?${q}`);
+  const r = await dbGet(env, 'helpPing', q);
   if (!r.ok) return;
   const pings = (await r.json()) || {};
   for (const id of Object.keys(pings)) await sendHelp(env, id, now);

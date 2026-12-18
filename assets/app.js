@@ -36,6 +36,7 @@
     localStorage.setItem('yatra-role', r);
     document.body.dataset.role = r;
     show(location.hash.slice(1));
+    if (r !== 'guest') window.dispatchEvent(new Event('yatra:access')); // reads refused so far can start now
     if (window.Yatra.renderTrip) window.Yatra.renderTrip(); // coordinators get the "actual time" buttons
   };
 

@@ -313,8 +313,8 @@
       ready(cb) {
         Y.store.ready.then(cb).catch((e) => err('Sign-in failed: ' + e.message + ' (enable Anonymous sign-in in Firebase)'));
       },
-      onProgress(cb) { ref.child('progress').on('value', (s) => cb(s.val()), (e) => err('Cannot read trip data: ' + e.message)); },
-      onSchedule(cb) { ref.child('schedule').on('value', (s) => cb(s.val())); },
+      onProgress(cb) { Y.store.on('progress', cb, () => err('Only coordinators can use this page. Open the app and enter the coordinator code.')); },
+      onSchedule(cb) { Y.store.on('schedule', cb); },
       onConnected(cb) { db.ref('.info/connected').on('value', (s) => cb(!!s.val())); },
       setProgress(p) { return ref.child('progress').set(p); },
       setSchedule(s) { return ref.child('schedule').set(Object.keys(s).length ? s : null); },

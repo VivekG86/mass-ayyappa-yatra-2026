@@ -332,22 +332,22 @@
   }
 
   // ---------- data sources ----------
-  if (window.FIREBASE_CONFIG && window.firebase) startFirebase();
+  // after store.js has loaded (it signs in first; nothing is readable without a trip code)
+  if (window.FIREBASE_CONFIG && window.firebase) document.addEventListener('DOMContentLoaded', startFirebase);
   render();
   Y.renderTrip = render;
   setInterval(render, 30000); // refresh "x min ago" and countdowns
 
   function startFirebase() {
-    firebase.initializeApp(window.FIREBASE_CONFIG);
-    const ref = firebase.database().ref('trips/' + T.id);
-    ref.child('live').on('value', (snap) => { state.live = snap.val(); render(); });
-    ref.child('progress').on('value', (snap) => { state.progress = Y.normalize(snap.val()); render(); });
-    ref.child('schedule').on('value', (snap) => { Y.applySchedule(S, snap.val()); render(); });
-    ref.child('trail').limitToLast(4000).on('child_added', (snap) => {
+    const store = Y.store;
+    store.on('live', (v) => { state.live = v; render(); });
+    store.on('progress', (v) => { state.progress = Y.normalize(v); render(); });
+    store.on('schedule', (v) => { Y.applySchedule(S, v); render(); });
+    store.listen('trail', (snap) => {
       const v = snap.val();
       state.trail.push([v.lat, v.lng]);
       trailLine.addLatLng([v.lat, v.lng]);
-    });
+    }, { event: 'child_added', limit: 4000 });
     firebase.database().ref('.info/connected').on('value', (s) => {
       if (!s.val() && !state.live) $('liveText').textContent = 'Connecting…';
     });

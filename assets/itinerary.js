@@ -5,7 +5,7 @@
 window.TRIP = {
   id: 'mass2026',
   title: 'MASS Ayyappa Yatra 2026',
-  subtitle: 'Troy → Pittsburgh → Maryland → Robbinsville → Troy',
+  subtitle: 'Troy → Pittsburgh → Maryland → New Jersey → Troy',
   tz: 'America/New_York',
   utcOffset: '-05:00', // EST for the whole trip (Dec 26–28)
   stops: [
@@ -33,10 +33,13 @@ window.TRIP = {
       lat: 38.96701, lng: -76.85880, radius: 250,
       arrive: '2026-12-27T08:30:00-05:00', depart: '2026-12-27T14:30:00-05:00',
       final: true, note: 'Swamiye Saranam Ayyappa' },
-    { name: 'BAPS Swaminarayan Akshardham', temple: true, city: 'Robbinsville, NJ', address: '112 N Main St, Robbinsville Twp, NJ 08561',
-      lat: 40.25467, lng: -74.57772, radius: 600,
+    { name: 'Sri Guruvayurappan Temple', temple: true, city: 'Marlboro, NJ', address: '31 Wooleytown Rd, Marlboro Township, NJ 07751',
+      lat: 40.37577, lng: -74.26247, radius: 400,
       arrive: '2026-12-27T18:30:00-05:00', depart: '2026-12-27T20:30:00-05:00',
-      note: 'Then overnight drive home with a coffee / rest-area break' },
+      note: 'Then overnight drive home' },
+    { name: 'Sunoco — Bedford', icon: '☕', city: 'Bedford, PA', address: '1152 Shed Rd, Bedford, PA 15522',
+      lat: 40.03097, lng: -78.49275, radius: 400,
+      arrive: '2026-12-28T00:01:00-05:00', note: 'Driver swap · overnight stop' },
     { name: 'Drop-off — Troy', city: 'Troy, MI', lat: 42.6056, lng: -83.1499, radius: 4000,
       arrive: '2026-12-28T07:30:00-05:00', home: true },
   ],

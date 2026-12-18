@@ -1,0 +1,68 @@
+// App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const views = ['trip', 'bus', 'food', 'roll'];
+
+  // ---------- views (#bus, #food, #roll) ----------
+  function show(v) {
+    if (!views.includes(v)) v = 'trip';
+    views.forEach((x) => { $('view-' + x).hidden = x !== v; });
+    document.querySelectorAll('.appnav button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+    document.body.dataset.view = v;
+    if (v === 'trip') setTimeout(() => window.dispatchEvent(new Event('resize')), 0); // let the map re-measure
+    window.dispatchEvent(new CustomEvent('yatra:view', { detail: v }));
+  }
+  document.querySelectorAll('.appnav button').forEach((b) => {
+    b.onclick = () => {
+      const v = b.dataset.view;
+      history.replaceState(null, '', v === 'trip' ? location.pathname + location.search : '#' + v);
+      show(v);
+      window.scrollTo(0, 0);
+    };
+  });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+  window.Yatra.showView = (v) => { location.hash = v === 'trip' ? '' : v; show(v); };
+
+  // ---------- toast ----------
+  let toastT = null;
+  window.Yatra.toast = (text, ms) => {
+    const t = $('toast');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { t.hidden = true; }, ms || 3500);
+  };
+
+  // ---------- install ----------
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  window.Yatra.pwa = { standalone, ios, canPrompt: () => !!deferred, install };
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferred = e;
+    $('installBtn').hidden = false;
+    window.dispatchEvent(new Event('yatra:install'));
+  });
+  window.addEventListener('appinstalled', () => { deferred = null; $('installBtn').hidden = true; });
+  async function install() {
+    if (deferred) {
+      deferred.prompt();
+      await deferred.userChoice.catch(() => {});
+      deferred = null;
+      $('installBtn').hidden = true;
+    } else {
+      window.Yatra.showView('bus');
+      const c = $('installCard');
+      if (c) c.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+  $('installBtn').onclick = install;
+  if (!standalone && ios) $('installBtn').hidden = false; // iPhone: the button shows the Add to Home Screen steps
+
+  // ---------- service worker (offline + notifications) ----------
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker not registered:', e));
+  }
+})();

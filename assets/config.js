@@ -12,3 +12,10 @@ window.FIREBASE_CONFIG = {
   appId: "1:1234567890:web:abc123"
 };
 */
+
+// Free bus-time notifications (see README, "Bus-time notifications"). Leave null until the push worker is set up;
+// the in-app alarm still rings while the app is open.
+window.PUSH_CONFIG = {
+  url: null,       // e.g. "https://yatra-push.YOUR-NAME.workers.dev"
+  publicKey: null, // the public key printed by: node push-worker/make-keys.mjs
+};

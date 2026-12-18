@@ -1,0 +1,299 @@
+// Bus time: "be back on the bus by …" countdown, alarm sound, and phone notifications (web push).
+// The bus phone (tracker.html) publishes trips/<id>/boardBy = {i, name, at} while the bus is parked at a stop.
+// The free push worker (push-worker/) reads the same value every minute and sends the reminders
+// 15 min before, 5 min before and at the time, so phones get them even when locked.
+(function () {
+  const T = window.TRIP, S = T.stops, N = S.length, Y = window.Yatra, store = Y.store;
+  const PUSH = window.PUSH_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const t12 = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: T.tz });
+  const REMIND = [15, 5]; // minutes before; plus the alarm at the time itself
+
+  let bb = null; // {i, name, at}
+  try { bb = JSON.parse(localStorage.getItem('yatra-boardBy-' + store.mode)); } catch (e) { /* none */ }
+  store.on('boardBy', (v) => {
+    bb = v;
+    localStorage.setItem('yatra-boardBy-' + store.mode, JSON.stringify(v));
+    render();
+  });
+  let progress = Y.normalize(null);
+  store.on('progress', (p) => { progress = Y.normalize(p); render(); });
+  // planned-time edits are applied to the stops by viewer.js; the list refreshes every minute
+  Y.crew.onChange(() => render());
+
+  const active = () => bb && bb.at && Date.now() < bb.at + 30 * 60000;
+  const crew = () => Y.crew.state;
+  const myPids = () => crew().mine.filter((p) => crew().people[p]);
+  const allAboard = () => {
+    const a = (crew().att || {})[bb.i] || {};
+    const m = myPids();
+    return m.length > 0 && m.every((p) => a[p]);
+  };
+  function left(ms) {
+    if (ms <= 0) return '0:00';
+    const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
+    return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}:${String(s % 60).padStart(2, '0')}`;
+  }
+  const level = (ms) => (ms <= 0 ? 'late' : ms <= 5 * 60000 ? 'red' : ms <= 15 * 60000 ? 'amber' : 'green');
+
+  // ---------- screens ----------
+  function render() {
+    const card = $('boardCard');
+    if (!active()) {
+      card.className = 'card board';
+      card.innerHTML = `<div class="label">Bus time</div><div class="bt-none">No return time right now</div>
+        <p class="small">When the bus parks at a stop, the time to be back on the bus shows here with a countdown. The alarm rings when it is time.</p>`;
+    } else {
+      const ms = bb.at - Date.now();
+      const aboard = allAboard();
+      card.className = 'card board ' + level(ms);
+      card.innerHTML = `<div class="label">Be back on the bus by</div>
+        <div class="bt-time">${t12(bb.at)}</div>
+        <div class="bt-stop">at ${esc(bb.name || (S[bb.i] && S[bb.i].name) || '')}</div>
+        <div class="bt-count" id="btCount">${ms > 0 ? left(ms) : 'Time’s up — please return now!'}</div>
+        ${ms > 0 ? '<div class="small">left</div>' : ''}
+        ${myPids().length ? (aboard ? '<div class="aboard">✓ You are checked in on the bus</div>'
+          : `<button type="button" class="big go" id="imOnBus">✅ I'm on the bus${myPids().length > 1 ? ' (' + myPids().length + ')' : ''}</button>`) : ''}`;
+      const b = $('imOnBus');
+      if (b) b.onclick = () => onBus();
+    }
+    renderBar();
+    renderList();
+    renderPush();
+    renderInstall();
+  }
+  function renderBar() {
+    const bar = $('boardBar');
+    if (!active()) { bar.hidden = true; return; }
+    const ms = bb.at - Date.now();
+    bar.hidden = false;
+    bar.className = 'board-bar ' + level(ms);
+    bar.innerHTML = ms > 0
+      ? `⏰ Back on the bus by <b>${t12(bb.at)}</b> · ${left(ms)} left`
+      : `🚌 <b>Time to return to the bus!</b> (${t12(bb.at)})`;
+  }
+  $('boardBar').onclick = () => Y.showView('bus');
+
+  function renderList() {
+    const cur = Y.currentStop(progress, N);
+    const t = (ms) => Y.fmtTime(new Date(ms).toISOString(), T.tz);
+    $('boardList').innerHTML = S.slice(0, N - 1).map((s, i) => {
+      if (!s.depart) return '';
+      const done = progress.departed[i] != null;
+      const st = done ? `left ${t(progress.departed[i])}` : i === cur ? 'here now' : '';
+      return `<div class="bl ${done ? 'done' : ''} ${i === cur ? 'here' : ''}"><span>${esc(s.name)}</span>
+        <span class="bl-t">${Y.fmtDay(s.depart, T.tz).replace(/,.*/, '')} ${Y.fmtTime(s.depart, T.tz)}${s.changed ? '<span class="upd">updated</span>' : ''}${st ? `<em>${st}</em>` : ''}</span></div>`;
+    }).join('');
+  }
+
+  function onBus() {
+    if (!bb) return;
+    Y.crew.checkIn(bb.i).then(() => { stopAlarm(); Y.toast('Marked on the bus ✓ Swamiye Saranam 🙏'); render(); })
+      .catch((e) => { stopAlarm(); Y.toast(e.message); });
+  }
+
+  // ---------- sound ----------
+  // Sounds are built in the browser (no files to download) and "unlocked" on the first tap,
+  // because phones only let a page make sound after the user has touched it.
+  function wav(parts, seconds) {
+    const rate = 22050, n = Math.floor(rate * seconds), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let k = 0; k < n; k++) {
+      const t = k / rate, p = parts.find((x) => t >= x[0] && t < x[1]);
+      let s = 0;
+      if (p) {
+        const env = Math.min(1, (t - p[0]) * 80, (p[1] - t) * 80);
+        s = Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * p[2] * t) * 1.6)) * 0.9 * env; // slightly clipped = louder
+      }
+      v.setInt16(44 + k * 2, s * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  const alarmSnd = new Audio(wav([[0, 0.18, 988], [0.26, 0.44, 988], [0.52, 0.7, 988], [0.78, 1.25, 1319]], 1.7));
+  alarmSnd.loop = true;
+  const chimeSnd = new Audio(wav([[0, 0.22, 880], [0.3, 0.7, 1175]], 0.9));
+  let unlocked = false;
+  function unlock() {
+    if (unlocked) return;
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) { /* older phones */ } }
+    Promise.all([alarmSnd, chimeSnd].map((a) => {
+      a.muted = true;
+      return a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; });
+    })).then(() => { unlocked = true; renderSoundHint(); }).catch(() => {});
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+
+  const alarmOn = () => localStorage.getItem('yatra-alarm') !== 'off';
+  $('alarmOn').checked = alarmOn();
+  $('alarmOn').onchange = () => { localStorage.setItem('yatra-alarm', $('alarmOn').checked ? 'on' : 'off'); renderSoundHint(); };
+  function renderSoundHint() {
+    $('soundHint').textContent = alarmOn() && !unlocked && active()
+      ? 'Tap anywhere on the screen once so the alarm is allowed to ring.' : '';
+  }
+
+  let alarmStopT = null;
+  function startAlarm(title, body, test) {
+    $('alarmTitle').textContent = title || 'Time to return to the bus!';
+    $('alarmBody').textContent = body || '';
+    $('alarmBoard').hidden = test || !myPids().length || !active();
+    $('alarm').hidden = false;
+    if (alarmOn()) {
+      alarmSnd.currentTime = 0;
+      alarmSnd.play().catch(() => {});
+      if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 600, 250, 1200]);
+      clearTimeout(alarmStopT);
+      alarmStopT = setTimeout(() => alarmSnd.pause(), 3 * 60000); // stop ringing after 3 minutes
+    }
+  }
+  function stopAlarm() {
+    alarmSnd.pause();
+    clearTimeout(alarmStopT);
+    $('alarm').hidden = true;
+  }
+  function chime(text) {
+    if (alarmOn()) {
+      chimeSnd.currentTime = 0;
+      chimeSnd.play().catch(() => {});
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+    Y.toast(text, 8000);
+  }
+  $('alarmStop').onclick = stopAlarm;
+  $('alarmBoard').onclick = onBus;
+  $('testAlarm').onclick = () => {
+    unlock();
+    startAlarm('Test alarm 🔔', 'This is how the alarm sounds when it is time to return to the bus. Turn your volume up.', true);
+  };
+
+  // ---------- reminder timing (while the app is open) ----------
+  const FIRED = 'yatra-fired';
+  const fired = (() => { try { return JSON.parse(localStorage.getItem(FIRED)) || {}; } catch (e) { return {}; } })();
+  function markFired(k) {
+    fired[k] = Date.now();
+    Object.keys(fired).forEach((x) => { if (Date.now() - fired[x] > 2 * 86400e3) delete fired[x]; });
+    localStorage.setItem(FIRED, JSON.stringify(fired));
+  }
+  function tick() {
+    const c = $('btCount');
+    if (c && active()) {
+      const ms = bb.at - Date.now();
+      c.textContent = ms > 0 ? left(ms) : 'Time’s up — please return now!';
+      const lv = 'card board ' + level(ms);
+      if ($('boardCard').className !== lv) render();
+    }
+    if (active()) renderBar(); else if (!$('boardBar').hidden) render();
+    if (!active()) return;
+    const now = Date.now(), name = bb.name || S[bb.i].name;
+    if (myPids().length && allAboard()) return; // already on the bus: no need to remind
+    for (const m of REMIND) {
+      const t = bb.at - m * 60000, k = `${bb.i}-${bb.at}-${m}`;
+      if (now >= t && now < t + 2 * 60000 && !fired[k]) {
+        markFired(k);
+        chime(`⏰ ${m} minutes left — please start walking back to the bus (leaves ${name} at ${t12(bb.at)})`);
+      }
+    }
+    const k0 = `${bb.i}-${bb.at}-0`;
+    if (now >= bb.at && now < bb.at + 5 * 60000 && !fired[k0]) {
+      markFired(k0);
+      startAlarm('Time to return to the bus!', `The bus leaves ${name} at ${t12(bb.at)}. Please come back now 🙏`);
+    }
+  }
+  setInterval(tick, 1000);
+  setInterval(render, 60000);
+
+  // A push arriving while the app is open rings the alarm here too (the service worker passes it on).
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type !== 'push') return;
+      if (d.key && fired[d.key]) return;
+      if (d.key) markFired(d.key);
+      if (d.alarm) startAlarm(d.title, d.body); else chime(d.body || d.title);
+    });
+  }
+  // Tapping "I'm on the bus" on a notification opens the app with ?onbus=1
+  if (new URLSearchParams(location.search).get('onbus')) {
+    const once = () => { if (bb && myPids().length) { onBus(); return true; } return false; };
+    let tries = 0;
+    const iv = setInterval(() => { if (once() || ++tries > 20) clearInterval(iv); }, 500);
+  }
+
+  // ---------- phone notifications (web push) ----------
+  const pwa = Y.pwa;
+  const pushCapable = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  let pushOn = false;
+  function renderPush() {
+    const hint = $('pushHint'), btn = $('pushBtn');
+    btn.hidden = false;
+    btn.textContent = pushOn ? 'Turn off' : 'Turn on';
+    btn.classList.toggle('primary', !pushOn);
+    const base = 'Reminders 15 min and 5 min before, and when it is time — even when the phone is locked.';
+    if (store.mode === 'demo') { hint.textContent = base + ' (Not sent in the demo — use “Test the alarm”.)'; btn.hidden = true; }
+    else if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; btn.hidden = true; }
+    else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; btn.hidden = true; }
+    else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; btn.hidden = true; }
+    else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; btn.hidden = true; }
+    else hint.textContent = pushOn ? 'On ✓ — you will get bus-time reminders on this phone.' : base;
+  }
+  const b64 = (s) => {
+    const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  };
+  const api = (path, body) => fetch(PUSH.url.replace(/\/$/, '') + path, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }).then((r) => { if (!r.ok) throw new Error('push service answered ' + r.status); return r; });
+
+  async function subscribe(silent) {
+    const reg = await navigator.serviceWorker.ready;
+    if (!silent && (await Notification.requestPermission()) !== 'granted') { renderPush(); return; }
+    const sub = (await reg.pushManager.getSubscription())
+      || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(PUSH.publicKey) }));
+    await api('/subscribe', { sub: sub.toJSON() });
+    pushOn = true;
+    localStorage.setItem('yatra-push', '1');
+    renderPush();
+    if (!silent) Y.toast('Notifications on ✓');
+  }
+  async function unsubscribe() {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) { await api('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+    pushOn = false;
+    localStorage.removeItem('yatra-push');
+    renderPush();
+  }
+  $('pushBtn').onclick = () => {
+    unlock();
+    (pushOn ? unsubscribe() : subscribe(false)).catch((e) => Y.toast('Could not change notifications: ' + e.message, 6000));
+  };
+  if (pushCapable && PUSH.url && PUSH.publicKey && store.mode === 'live' && localStorage.getItem('yatra-push') === '1' && Notification.permission === 'granted') {
+    subscribe(true).catch(() => {}); // re-register each time the app opens, in case the phone renewed it
+  }
+
+  // ---------- install card ----------
+  function renderInstall() {
+    const card = $('installCard');
+    if (pwa.standalone) { card.hidden = true; return; }
+    card.hidden = false;
+    const android = /android/i.test(navigator.userAgent);
+    $('installBody').innerHTML = pwa.canPrompt()
+      ? '<p class="small">Put the yatra app on your Home Screen. It opens full screen, works with weak signal and can ring the bus-time alarm.</p><button type="button" class="btn primary" id="installNow">Install the app</button>'
+      : pwa.ios
+        ? '<ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow ↑).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Ayyappa Yatra</b> from your Home Screen and turn on notifications here.</li></ol>'
+        : android
+          ? '<ol class="steps"><li>Open the browser menu <b>⋮</b>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>'
+          : '<p class="small">On a computer, use the install icon at the right end of the address bar (Chrome / Edge). Best on your phone, though.</p>';
+    const b = $('installNow');
+    if (b) b.onclick = () => pwa.install();
+  }
+  window.addEventListener('yatra:install', renderInstall);
+  window.addEventListener('yatra:view', (e) => { if (e.detail === 'bus') render(); });
+
+  render();
+  renderSoundHint();
+})();

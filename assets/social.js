@@ -209,17 +209,16 @@
 
   function startLive() {
     ref = firebase.database().ref('trips/' + T.id);
-    firebase.auth().signInAnonymously().catch((e) => { $('wErr').textContent = 'Could not connect: ' + e.message; });
-    firebase.auth().onAuthStateChanged((u) => {
-      if (!u || uid) return;
-      uid = u.uid;
-      firebase.database().ref('admins/' + uid).once('value').then((s) => {
-        isAdmin = s.val() === true;
+    // sign-in is shared with the other features (store.js), so this phone keeps one ID
+    window.Yatra.store.ready
+      .then((id) => { uid = id; return window.Yatra.store.isAdmin(); })
+      .then((a) => {
+        isAdmin = a;
         $('busToggle').hidden = !isAdmin;
         if (isAdmin) $('wBus').checked = true;
         renderWall();
-      });
-    });
+      })
+      .catch((e) => { $('wErr').textContent = 'Could not connect: ' + e.message; });
     ref.child('counts/total').on('value', (s) => { total = s.val() || 0; showCount(); });
     ref.child('reactions').limitToLast(1).on('child_added', (s) => {
       const r = s.val();

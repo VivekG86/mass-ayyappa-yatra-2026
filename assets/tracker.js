@@ -7,7 +7,9 @@
   const DEMO = new URLSearchParams(location.search).has('demo');
   let progress = Y.normalize(null);
   let schedule = {};
-  let watchId = null, wakeLock = null, lastSent = null, lastTrail = null, count = 0, lastFix = null;
+  let timer = null, sharing = false, wakeLock = null, lastSent = null, lastTrail = null, count = 0, lastFix = null, nextAt = 0;
+  const everyMs = () => parseInt($('everyMin').value, 10) * 60000;
+  $('everyMin').value = localStorage.getItem('yatra-every') || '5';
 
   if (!DEMO && !window.FIREBASE_CONFIG) {
     err('Firebase is not configured yet. Fill in assets/config.js (see README) and reload. To try this page now, open tracker.html?demo=1');
@@ -22,23 +24,40 @@
   store.ready((id) => {
     $('uid').textContent = id;
     $('startBtn').disabled = false;
-    store.onProgress((p) => { progress = Y.normalize(p); renderStops(); renderEditors(); });
-    store.onSchedule((s) => { schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); });
+    $('nowBtn').disabled = false;
+    store.onProgress((p) => { progress = Y.normalize(p); renderStops(); renderEditors(); publishBoardBy(); });
+    store.onSchedule((s) => { schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); publishBoardBy(); });
     if (localStorage.getItem('yatra-sharing') === '1' && !DEMO) start(); // resume after a reload
   });
   store.onConnected((on) => { $('kNet').textContent = on ? 'Online' : 'Offline — updates will be sent when signal returns'; });
 
   // ---------- location sharing ----------
-  $('startBtn').onclick = () => (watchId == null ? start() : stop());
+  // Not continuous: one GPS reading every few minutes (and right away when the page is opened again).
+  $('startBtn').onclick = () => (sharing ? stop() : start());
+  $('nowBtn').onclick = () => { err(''); readNow(true); };
+  $('everyMin').onchange = () => { localStorage.setItem('yatra-every', $('everyMin').value); if (sharing) schedule_(); };
+
+  function readNow(manual) {
+    if (!('geolocation' in navigator)) { err('This browser cannot share location.'); return; }
+    if (manual) $('kShare').textContent = (sharing ? 'On' : 'Off') + ' — reading GPS…';
+    navigator.geolocation.getCurrentPosition((p) => onFix(p, manual), onGeoError, { enableHighAccuracy: true, maximumAge: 20000, timeout: 45000 });
+  }
+  function schedule_() {
+    clearInterval(timer);
+    timer = setInterval(() => readNow(false), everyMs());
+    nextAt = Date.now() + everyMs();
+  }
 
   function start() {
     err('');
     if (!('geolocation' in navigator)) { err('This browser cannot share location.'); return; }
-    watchId = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 60000 });
+    sharing = true;
+    readNow(false);
+    schedule_();
     localStorage.setItem('yatra-sharing', '1');
     $('startBtn').textContent = 'Stop sharing';
     $('startBtn').classList.add('stop');
-    $('kShare').textContent = 'On — waiting for GPS…';
+    $('kShare').textContent = 'On — reading GPS…';
     if (!Object.keys(progress.arrived).length) {
       progress.arrived[0] = Date.now();
       saveProgress();
@@ -46,8 +65,10 @@
     keepAwake();
   }
   function stop() {
-    if (watchId != null) navigator.geolocation.clearWatch(watchId);
-    watchId = null;
+    clearInterval(timer);
+    timer = null;
+    sharing = false;
+    nextAt = 0;
     localStorage.removeItem('yatra-sharing');
     $('startBtn').textContent = 'Start sharing location';
     $('startBtn').classList.remove('stop');
@@ -65,23 +86,23 @@
     } catch (e) { $('kWake').textContent = 'Could not keep screen on — set Auto-Lock to Never'; }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && watchId != null) keepAwake();
+    if (document.visibilityState === 'visible' && sharing) { keepAwake(); readNow(false); schedule_(); }
   });
 
   function onGeoError(e) {
     const msg = { 1: 'Location permission denied. Allow location for this site in the browser/phone settings.', 2: 'Location unavailable right now.', 3: 'Waiting for GPS…' }[e.code];
-    if (e.code === 1) { stop(); err(msg); } else $('kShare').textContent = 'On — ' + msg;
+    if (e.code === 1) { stop(); err(msg); } else $('kShare').textContent = (sharing ? 'On — ' : '') + msg;
   }
 
-  function onFix(p) {
+  function onFix(p, manual) {
     const c = p.coords, now = Date.now(), pos = [c.latitude, c.longitude];
     lastFix = now;
-    $('kShare').textContent = 'On';
+    $('kShare').textContent = sharing ? 'On' : 'Off (sent once)';
     $('kFix').textContent = new Date(now).toLocaleTimeString();
     $('kAcc').textContent = Math.round(c.accuracy) + ' m';
 
     const moved = lastSent ? Y.distM(lastSent.pos, pos) : Infinity;
-    if (!lastSent || moved > 40 || now - lastSent.t > 20000) {
+    if (manual || !lastSent || moved > 40 || now - lastSent.t > 60000) {
       store.sendLive({
         lat: +pos[0].toFixed(6), lng: +pos[1].toFixed(6), acc: Math.round(c.accuracy),
         speed: c.speed == null ? null : +c.speed.toFixed(1), heading: c.heading == null || isNaN(c.heading) ? null : Math.round(c.heading),
@@ -92,7 +113,7 @@
     }
     if (c.accuracy < 150) {
       const tMoved = lastTrail ? Y.distM(lastTrail.pos, pos) : Infinity;
-      if (tMoved > 300 || (tMoved > 40 && now - lastTrail.t > 120000)) {
+      if (tMoved > 200 || (tMoved > 40 && now - lastTrail.t > 120000)) {
         store.pushTrail({ lat: +pos[0].toFixed(5), lng: +pos[1].toFixed(5) });
         lastTrail = { pos, t: now };
       }
@@ -100,9 +121,23 @@
     }
   }
 
+  // "Be back on the bus by": while the bus is parked at a stop, its departure time.
+  // The app shows the countdown/alarm from this, and the push service sends reminders from it.
+  let lastBoard;
+  function publishBoardBy() {
+    const cur = Y.currentStop(progress, N);
+    const v = cur >= 0 && cur < N - 1 && S[cur].depart ? { i: cur, name: S[cur].name, at: Date.parse(S[cur].depart) } : null;
+    const j = JSON.stringify(v);
+    if (DEMO && v === null && lastBoard === undefined) { lastBoard = j; return; } // keep the demo's sample bus time
+    if (j === lastBoard) return;
+    lastBoard = j;
+    Y.store.set('boardBy', v).catch((e) => err('Could not publish the bus time: ' + e.message));
+  }
+
   function saveProgress() {
     renderStops();
     renderEditors();
+    publishBoardBy();
     return store.setProgress(progress).catch((e) => { err('Could not save stop progress: ' + e.message); throw e; });
   }
 
@@ -144,6 +179,7 @@
     schedule = next;
     Y.applySchedule(S, schedule);
     renderEditors();
+    publishBoardBy();
     store.setSchedule(schedule).then(() => editMsg(okText, true)).catch((e) => editMsg('Could not save: ' + e.message));
   }
 
@@ -259,10 +295,12 @@
     saveSchedule({}, 'Planned times reset to the original plan ✓');
   };
 
-  // Warn if the phone stops delivering fixes (screen locked, app backgrounded).
+  // Countdown to the next reading, and a warning if readings stopped (screen locked, app in background).
   setInterval(() => {
-    if (watchId != null && lastFix && Date.now() - lastFix > 90000) $('kShare').textContent = 'On — no GPS fix for ' + Y.ago(lastFix).replace(' ago', '') + '. Is the page in front?';
-  }, 15000);
+    $('kNext').textContent = sharing && nextAt ? (nextAt - Date.now() > 0 ? 'in ' + Math.ceil((nextAt - Date.now()) / 60000) + ' min' : 'now') : '—';
+    if (sharing && nextAt && Date.now() > nextAt) nextAt += everyMs();
+    if (sharing && lastFix && Date.now() - lastFix > everyMs() * 2.5) $('kShare').textContent = 'On — no update for ' + Y.ago(lastFix).replace(' ago', '') + '. Is the page open?';
+  }, 5000);
 
   function disableAll() {
     document.querySelectorAll('#editCard button, #editCard input, #editCard select').forEach((el) => { el.disabled = true; });
@@ -270,14 +308,13 @@
 
   // ---------- data stores ----------
   function firebaseStore() {
-    firebase.initializeApp(window.FIREBASE_CONFIG);
+    if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
     const db = firebase.database();
     const ref = db.ref('trips/' + T.id);
     const TS = firebase.database.ServerValue.TIMESTAMP;
     return {
       ready(cb) {
-        firebase.auth().signInAnonymously().catch((e) => err('Sign-in failed: ' + e.message + ' (enable Anonymous sign-in in Firebase)'));
-        firebase.auth().onAuthStateChanged((u) => { if (u) cb(u.uid); });
+        Y.store.ready.then(cb).catch((e) => err('Sign-in failed: ' + e.message + ' (enable Anonymous sign-in in Firebase)'));
       },
       onProgress(cb) { ref.child('progress').on('value', (s) => cb(s.val()), (e) => err('Cannot read trip data: ' + e.message)); },
       onSchedule(cb) { ref.child('schedule').on('value', (s) => cb(s.val())); },

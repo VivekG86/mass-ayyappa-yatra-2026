@@ -1,19 +1,22 @@
-# MASS Ayyappa Yatra 2026 — live tracking site
+# MASS Ayyappa Yatra 2026 — yatra app
 
-Everything here is free: no paid map keys, no server to run.
+An installable phone app (a PWA): one link opens it, and **Install** / **Add to Home Screen** puts it on the phone like a normal app.
+Everything is free: no app store, no paid map keys, no server to rent.
 
-| Page | Who opens it | What it does |
-|------|--------------|--------------|
-| `index.html` | Families, devotees, anyone with the link | Map with all stops, the road route, the bus's live position and driven trail, the itinerary with Visited / Here now / Next + ETA, "Swamiye Saranam" emoji reactions and the blessings wall |
-| `tracker.html` | **One phone in the van** (plus a backup phone if you like) | Shares that phone's GPS location every ~20 s and marks stops as arrived/departed automatically |
-| `index.html?demo=1` | You, to try it out | Plays a sped-up simulated drive along the real route, with pretend visitors sending reactions and blessings |
+| Tab / page | Who uses it | What it does |
+|------------|-------------|--------------|
+| **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions, blessings wall |
+| **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
+| **Roll call** | Travellers and coordinators | Everyone's name for the stop being left: who is on the bus, who is missing |
+| **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
+| `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list, food menus, trip code |
+| `?demo=1` | You, to try it | Pretend data in this browser only. Trip code **SARANAM**. Open `index.html?demo=1` and `tracker.html?demo=1` |
 
-**How it works.** The map is [Leaflet](https://leafletjs.com) with OpenStreetMap tiles (free, no key).
-The road route was calculated once and saved in `assets/route.js`. The van phone uses the browser's location
-permission ("Allow location?"), and the position goes through a free **Firebase Realtime Database**, which pushes it
-to every open map instantly. Viewers never share their own location; only the van phone does.
+**Who sees what.** The map, itinerary and blessings are public. Names, roll call and food choices are visible only to phones
+that entered the **trip code** (share it only in the WhatsApp group). Only coordinator phones (listed under `admins`)
+can mark anyone on the bus, edit times, menus and the people list.
 
-## 1. Set up live tracking (about 10 min, free, one time)
+## 1. Set up the free database (about 10 min, one time)
 
 1. Go to <https://console.firebase.google.com>, sign in with a Google account, and click **Create a project** (e.g. `mass-yatra`). Google Analytics is not needed.
 2. **Build → Realtime Database → Create database** → pick the US location → start in **locked mode**.
@@ -21,61 +24,83 @@ to every open map instantly. Viewers never share their own location; only the va
 4. **Project settings (⚙) → Your apps → Web (`</>`)**, register an app (no hosting needed), and copy the `firebaseConfig` values into `assets/config.js` (replace `null`).
    Make sure `databaseURL` is included; it is shown on the Realtime Database page.
 5. **Realtime Database → Rules**: replace everything with the contents of [`database.rules.json`](database.rules.json) and click **Publish**.
-6. Publish the site (step 2 below), open `tracker.html` on the bus phone, and copy the **tracker ID** shown at the bottom.
-7. **Realtime Database → Data**: hover the top line, click **+**, and add a key `admins`. Under it add a child with the
-   tracker ID as the key and `true` as the value. Do the same for a backup phone if you have one.
-
-What the rules allow:
-- **Everyone** can watch the map, send emoji reactions and post on the blessings wall. Opening the site never shares their location.
-- **Only phones listed under `admins`** can send the bus location, mark stops, post "🚌 From the bus" updates and delete wall messages.
-  If an admin phone opens the main page, it sees a "Post as bus update" option and Delete buttons.
-- Wall messages are limited to 200 characters, and each visitor can post at most once every 15 seconds.
+6. Open `tracker.html` on each coordinator phone and copy the **tracker ID** shown at the bottom.
+7. **Realtime Database → Data**: hover the top line, click **+**, and add a key `admins`. Under it add each tracker ID as a key with the value `true`.
+8. On `tracker.html`: set the **Trip code**, paste the **People** list (one name per line), and add **Food** menus for the temples.
 
 The Firebase web config is not a secret, so it is fine to have it in the public site.
-The free plan (1 GB stored, 10 GB/month downloads) is far more than a 3-day trip needs.
+The free plan is far more than a 3-day trip needs.
 
-## 2. Put the site online (free, HTTPS is required for phone GPS)
+## 2. Bus-time notifications (free, about 15 min, one time)
 
-Pick one:
+The in-app alarm rings by itself while the app is open on screen. To also reach **locked phones**, a tiny free
+"push worker" on Cloudflare sends the notifications: 15 minutes before, 5 minutes before, and at the bus time,
+plus any "Please return to the bus now" alert a coordinator sends. It uses standard web push, so there's no
+third-party app to install.
 
-- **Netlify Drop** (easiest): go to <https://app.netlify.com/drop> and drag this whole `yatra` folder onto the page. You get a link like `https://mass-yatra.netlify.app`.
-- **GitHub Pages**: push this folder to a repo → Settings → Pages → deploy from the `main` branch.
-- **Firebase Hosting** (same project): `npm i -g firebase-tools && firebase init hosting && firebase deploy`.
+You need a free Cloudflare account (<https://dash.cloudflare.com/sign-up>, no card needed) and Node.js on a computer.
 
-Share `https://…/` in the WhatsApp group. Keep the `tracker.html` link to the van team.
+```bash
+cd push-worker
+node make-keys.mjs                      # prints a public key, a private key and a coordinator key
+npx wrangler login
+npx wrangler kv namespace create SUBS   # copy the id it prints into wrangler.toml
+```
 
-## 3. On the day: the van phone
+Edit `push-worker/wrangler.toml`: set the KV `id`, `FIREBASE_DB_URL` (from Firebase) and `VAPID_PUBLIC` (the public key). Then:
 
-- **Plug it into the car charger.** GPS with the screen on uses a lot of battery.
-- Open `tracker.html`, tap **Start sharing location**, and allow location (choose "Allow while using" / "Precise").
-- **Keep the page in front with the screen on.** The page asks the phone to keep the screen awake.
-  If it shows "not supported", set Auto-Lock to Never (iPhone: Settings → Display & Brightness → Auto-Lock) for the trip.
-  Phones pause location for web pages that are in the background or behind a locked screen.
-- If you reload the page, sharing resumes by itself. Positions taken with no signal are sent when signal returns.
-- Stops are marked when the van comes within a few hundred metres. Use **Arrived / Left / Undo** to correct them.
-- At the hotel overnight you can tap **Stop sharing**. Tap Start again in the morning.
+```bash
+npx wrangler secret put VAPID_PRIVATE_JWK   # paste the private key line
+npx wrangler secret put ADMIN_KEY           # paste the coordinator key
+npx wrangler deploy                         # prints https://yatra-push.<you>.workers.dev
+```
 
-### Fixing times from the bus phone (Edit times)
+Finally, in `assets/config.js`, set `PUSH_CONFIG.url` to that address and `PUSH_CONFIG.publicKey` to the public key, then publish the site.
+Coordinators type the coordinator key once on `tracker.html` → Call back → Notification settings.
 
-At the bottom of `tracker.html`, **Edit times** lets the bus phones change times, and everyone's map updates right away:
+How phones get notifications:
+- **Android (Chrome):** open the link → **Bus time → Phone notifications → Turn on**. Installing the app is recommended.
+- **iPhone (iOS 16.4 or newer):** Apple allows web notifications only for installed apps. In Safari: Share → **Add to Home Screen**,
+  open the app from the Home Screen, then **Bus time → Turn on**.
+- Notifications use the phone's normal notification sound; a website cannot play a long alarm on a locked phone.
+  The loud repeating alarm plays when the app is open. The time's-up notification stays on screen until tapped,
+  and on Android it has an **I'm on the bus** button.
 
-- **Running late or early?** Choose "Late by 45 min, from Sri Venkateswara Temple" and tap **Shift planned times**.
-  That stop and every stop after it move by 45 minutes. **Reset to original plan** undoes all planned-time changes.
-- **One stop:** tap a stop to open it.
-  - **Actual Arrived / Left** are the real times. Change them if a stop was marked at the wrong time, or tap **Clear** to remove a mark.
-  - **Planned Arrive / Depart** change just that stop's schedule.
-  - Tap **Save**. Stops with changed planned times show "updated" on the public map.
+The free Cloudflare plan allows about 40 phones per send. Bigger groups are split into batches automatically through the
+`SELF` binding in `wrangler.toml`.
 
-All times are US Eastern, even if the phone is set to another time zone.
-To try it without Firebase, open `tracker.html?demo=1` and `index.html?demo=1` side by side in the same browser.
+## 3. Put the site online
 
-**Backup (also free):** a trip leader can also share their location in Google Maps (Share location → Until you turn this off)
-with a few family members. That keeps working in the background and is a good safety net next to the website.
+The site is already on GitHub Pages: <https://vivekg86.github.io/mass-ayyappa-yatra-2026/>. Push to `main` and it updates within a few minutes.
+Installed apps pick up the new version the next time they're opened with signal.
+
+## 4. On the day
+
+**Bus phone / coordinators (`tracker.html`)**
+- Tap **Start sharing location**. The bus location is sent **every 5 minutes** (choose 2–15) while the page is open; it is not tracked all the time.
+  If the phone locks, updates pause, and an update is sent as soon as the page is opened again. **📍 Send location now** sends one at any time.
+- When an update arrives near a stop, the stop is marked **arrived**. That starts the **bus time** for everyone: the stop's planned departure.
+  Use **Arrived / Left / Undo** to correct it. Leaving a stop clears the bus time.
+- **Running late?** Edit times → "Late by 20 min, from this stop" → the bus time, countdowns and reminders all move.
+- **📣 Call everyone back** rings every phone that has notifications on.
+
+**Travellers (the app)**
+- Once: enter the trip code and tick **who uses this phone** (you and family members).
+- At each stop: watch the **Bus time** countdown. Tap **I'm on the bus** when back (marks everyone on this phone for roll call).
+- Choose food for each temple in **Food** before it closes.
+
+**Roll call.** Coordinators open Roll call before leaving a stop. It opens on the stop being left and shows **missing** names first. Tap a name to mark them on the bus.
+**Food.** Each temple card shows the sponsor, the menu and live totals. **Copy order for the sponsor** gives a WhatsApp-ready list with item counts and names.
+
+### Fixing times (Edit times on `tracker.html`)
+
+- **Running late or early?** "Late by 45 min, from Sri Venkateswara Temple" → **Shift planned times** moves that stop and all later ones. **Reset to original plan** undoes it.
+- **One stop:** open it, change **Actual Arrived / Left** or **Planned Arrive / Depart**, tap **Save**. Changed stops show "updated".
+- All times are US Eastern, even if the phone is set to another time zone.
 
 ## Changing the plan
 
-Edit `assets/itinerary.js` (times, names, notes). Stop coordinates are already set.
-The home stop shows only "Troy, MI", not the house address, because the site is public.
+Edit `assets/itinerary.js` (times, names, notes). The home stop shows only "Troy, MI" because the site is public.
 If you add or move stops, the dashed road line in `assets/route.js` will not follow the change. Ask to regenerate it.
 
 ## Try it locally
@@ -84,4 +109,4 @@ If you add or move stops, the dashed road line in `assets/route.js` will not fol
 python3 -m http.server 8787
 ```
 
-Then open <http://localhost:8787/?demo=1>.
+Then open <http://localhost:8787/?demo=1> and <http://localhost:8787/tracker.html?demo=1>.

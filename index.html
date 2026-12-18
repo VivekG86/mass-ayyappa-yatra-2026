@@ -7,20 +7,31 @@
   <meta name="description" content="Follow the MASS Ayyappa Yatra van live on the map, with the full temple itinerary.">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="assets/app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1d1a17">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Ayyappa Yatra">
 </head>
-<body>
+<body class="app">
   <header class="top">
     <div class="om">🕉️</div>
     <div>
-      <h1>MASS Ayyappa Yatra 2026</h1>
+      <h1><span class="hide-sm">MASS </span>Ayyappa Yatra<span class="hide-sm"> 2026</span></h1>
       <div class="sub">Swamiye Saranam Ayyappa · Dec 26 – 28</div>
     </div>
     <div class="spacer"></div>
     <span id="livePill" class="pill"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+    <button id="installBtn" class="btn-ghost" type="button" hidden>Install</button>
     <button id="shareBtn" class="btn-ghost" type="button">Share</button>
   </header>
 
-  <div class="layout">
+  <button id="boardBar" class="board-bar" type="button" hidden></button>
+
+  <div class="layout view" id="view-trip">
     <div class="mapwrap">
       <div id="map" aria-label="Map of the yatra route"></div>
       <div id="floaters" aria-hidden="true"></div>
@@ -76,11 +87,71 @@
         <div id="wallList"></div>
       </div>
       <div class="foot">
-        Times are US Eastern and approximate. Location is shared only from the yatra bus phone; opening this page never shares yours.
+        Times are US Eastern and approximate. Location is shared only from the yatra bus phone, every few minutes; opening this app never shares yours.
         Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
       </div>
     </aside>
   </div>
+
+  <section class="view page" id="view-bus" hidden>
+    <div class="page-in">
+      <div class="card board" id="boardCard"></div>
+      <div class="card" id="meCard"></div>
+      <div class="card" id="alertCard">
+        <h2>Alarm &amp; notifications</h2>
+        <div class="alert-row">
+          <div><b>Alarm sound</b><div class="small">Rings when it is time to return, while this app is open on your screen.</div></div>
+          <label class="switch"><input type="checkbox" id="alarmOn" checked><span></span></label>
+        </div>
+        <div class="alert-row">
+          <div><b>Phone notifications</b><div class="small" id="pushHint">Reminders 15 min and 5 min before, and when it is time — even when the phone is locked.</div></div>
+          <button type="button" class="btn small-btn" id="pushBtn">Turn on</button>
+        </div>
+        <div class="row"><button type="button" class="btn" id="testAlarm">🔔 Test the alarm</button></div>
+        <p class="small" id="soundHint"></p>
+      </div>
+      <div class="card" id="installCard" hidden>
+        <h2>Install the app</h2>
+        <div id="installBody"></div>
+      </div>
+      <div class="card">
+        <h2>Bus leaves at</h2>
+        <div id="boardList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-food" hidden>
+    <div class="page-in">
+      <div id="foodJoin"></div>
+      <div id="foodBox"></div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-roll" hidden>
+    <div class="page-in">
+      <div id="rollJoin"></div>
+      <div id="rollBox"></div>
+    </div>
+  </section>
+
+  <nav class="appnav" aria-label="Sections">
+    <button type="button" data-view="trip"><i>🗺️</i><span>Trip</span></button>
+    <button type="button" data-view="bus"><i>⏰</i><span>Bus time</span></button>
+    <button type="button" data-view="food"><i>🍛</i><span>Food</span></button>
+    <button type="button" data-view="roll"><i>✅</i><span>Roll call</span></button>
+  </nav>
+
+  <div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarmTitle" hidden>
+    <div class="alarm-in">
+      <div class="alarm-icon">🚌</div>
+      <div class="alarm-title" id="alarmTitle">Time to return to the bus!</div>
+      <div class="alarm-body" id="alarmBody"></div>
+      <button type="button" class="big" id="alarmBoard">✅ I'm on the bus</button>
+      <button type="button" class="btn" id="alarmStop">Stop the sound</button>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -91,6 +162,10 @@
   <script src="assets/route.js"></script>
   <script src="assets/common.js"></script>
   <script src="assets/viewer.js"></script>
+  <script src="assets/store.js"></script>
   <script src="assets/social.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/crew.js"></script>
+  <script src="assets/bustime.js"></script>
 </body>
 </html>

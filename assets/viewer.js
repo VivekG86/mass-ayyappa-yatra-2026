@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const DEMO = params.has('demo');
-  const STALE_MS = 3 * 60 * 1000;
+  const STALE_MS = 15 * 60 * 1000; // the bus phone sends its location every few minutes, not continuously
   const AVG_MPH = 55;
 
   // ---------- route geometry ----------

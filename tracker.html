@@ -4,20 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Yatra Tracker — share van location</title>
+  <title>Yatra coordinator</title>
   <link rel="stylesheet" href="assets/app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1d1a17">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 </head>
 <body>
   <header class="top">
     <div class="om">🚐</div>
-    <div><h1>Van location sharing</h1><div class="sub">Keep this page open on the van phone</div></div>
+    <div><h1>Yatra coordinator</h1><div class="sub">Location, times, roll call list, food and alerts</div></div>
   </header>
+  <nav class="trk-nav">
+    <a href="#loc">Location</a><a href="#callCard">Call back</a><a href="#editCard">Times</a><a href="#peopleCard">People</a><a href="#foodCard">Food</a><a href="#codeCard">Trip code</a>
+  </nav>
 
   <main class="trk">
-    <div class="card">
+    <div class="card" id="loc">
       <button id="startBtn" class="big" type="button" disabled>Start sharing location</button>
-      <p class="small" id="hint">Before leaving: plug the phone into the car charger, open this page, tap Start and allow location.
-        Keep the screen on with this page in front — phones pause location for web pages in the background.</p>
+      <div class="every">Send the bus location every
+        <select id="everyMin"><option value="2">2 min</option><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select>
+        while this page is open.</div>
+      <div class="row"><button id="nowBtn" class="btn" type="button" disabled>📍 Send location now</button></div>
+      <p class="small" id="hint">Not a live, all-the-time track: the map updates every few minutes, which saves battery and data.
+        If the phone locks, updates pause and start again (with an instant update) when you open this page.
+        Stops are marked automatically when an update arrives near a stop.</p>
       <p class="warn" id="err"></p>
     </div>
 
@@ -25,6 +36,7 @@
       <h2>Status</h2>
       <div class="kv">
         <span>Sharing</span><span id="kShare">Off</span>
+        <span>Next update</span><span id="kNext">—</span>
         <span>Last GPS fix</span><span id="kFix">—</span>
         <span>Accuracy</span><span id="kAcc">—</span>
         <span>Last sent</span><span id="kSent">—</span>
@@ -43,6 +55,20 @@
       </div>
       <p class="small">Stops are marked automatically when the van gets close; use these buttons only to correct them.</p>
       <div class="row"><button id="undoBtn" class="btn" type="button">Undo last mark</button></div>
+    </div>
+
+    <div class="card" id="callCard">
+      <h2>📣 Call everyone back to the bus</h2>
+      <p class="small">Reminders go out by themselves 15 min and 5 min before the bus time, and at the time (when the bus is marked as arrived at a stop).
+        Use this to call everyone right now.</p>
+      <textarea id="callText" rows="2" maxlength="200">Please return to the bus now 🚌 We are leaving in a few minutes. Swamiye Saranam 🙏</textarea>
+      <div class="row"><button id="callBtn" class="btn primary" type="button">Send alert to all phones</button></div>
+      <p class="small" id="callMsg"></p>
+      <details class="ed"><summary>Notification settings</summary><div class="body">
+        <p class="small">Coordinator key for the push service (from <code>make-keys.mjs</code>). Saved on this phone only.</p>
+        <div class="row"><input id="pushKey" type="password" autocomplete="off" placeholder="Coordinator key"><button id="pushKeySave" class="btn" type="button">Save</button></div>
+        <div class="row"><button id="pushCount" class="btn" type="button">How many phones get alerts?</button></div>
+      </div></details>
     </div>
 
     <div class="card" id="editCard">
@@ -70,11 +96,33 @@
       <p class="small" id="editMsg"></p>
     </div>
 
+    <div class="card" id="peopleCard">
+      <h2>People on the trip</h2>
+      <p class="small">One name per line, in seat or family order. Used for roll call and food orders. Renaming keeps a person's check-ins only if the name stays the same.</p>
+      <textarea id="peopleText" rows="10" placeholder="Arun Kumar&#10;Bala Subramanian&#10;…"></textarea>
+      <div class="row"><button id="peopleSave" class="btn primary" type="button">Save list</button></div>
+      <p class="small" id="peopleMsg"></p>
+    </div>
+
+    <div class="card" id="foodCard">
+      <h2>Food sponsors &amp; menus</h2>
+      <p class="small">For each temple: who sponsors the food, the menu (one item per line) and when choices close. Travellers pick their food in the app; the totals are ready to send to the sponsor.</p>
+      <div id="foodEditors"></div>
+      <p class="small" id="foodMsg"></p>
+    </div>
+
+    <div class="card" id="codeCard">
+      <h2>Trip code</h2>
+      <p class="small">Travellers enter this once to see roll call and food. Share it only in the yatra WhatsApp group.</p>
+      <div class="row"><input id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="e.g. SARANAM26"><button id="codeSave" class="btn primary" type="button">Save code</button></div>
+      <p class="small" id="codeMsg"></p>
+    </div>
+
     <div class="card">
       <h2>One-time setup</h2>
       <p class="small">This phone's tracker ID (add it under <b>admins</b> in the Firebase database, see README):</p>
       <code class="uid" id="uid">signing in…</code>
-      <p class="small"><a href="index.html" target="_blank">Open the public map ↗</a></p>
+      <p class="small"><a href="./" id="appLink">← Back to the app</a></p>
     </div>
   </main>
 
@@ -84,6 +132,8 @@
   <script src="assets/config.js"></script>
   <script src="assets/itinerary.js"></script>
   <script src="assets/common.js"></script>
+  <script src="assets/store.js"></script>
   <script src="assets/tracker.js"></script>
+  <script src="assets/coord.js"></script>
 </body>
 </html>

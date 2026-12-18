@@ -101,7 +101,7 @@
       const list = people();
       if (!list.length) return `<div class="card join"><h2>Who uses this phone?</h2><p class="small">The coordinators haven't added the traveller list yet.</p></div>`;
       return `<div class="card join"><h2>Who uses this phone?</h2>
-        <p class="small">Tick yourself and any family members you'll check in and order food for.</p>
+        <p class="small">Tick yourself and any family members travelling with you.</p>
         <input class="find" type="search" placeholder="Search names" data-who-find>
         <div class="who-list">${list.map(([pid, p]) => `<label data-name="${esc(p.n.toLowerCase())}"><input type="checkbox" value="${pid}" ${(st.pick || new Set(st.mine)).has(pid) ? 'checked' : ''}> ${esc(p.n)}</label>`).join('')}</div>
         <div class="row"><button type="button" class="btn primary" data-who-save>Save</button>${st.editingMine ? '<button type="button" class="btn" data-who-cancel>Cancel</button>' : ''}</div></div>`;
@@ -190,7 +190,7 @@
   }
   function checkIn(stop, pids) {
     const list = pids || mineValid();
-    if (!list.length) return Promise.reject(new Error('Pick who uses this phone first (Bus time tab).'));
+    if (!list.length) return Promise.reject(new Error('Pick who uses this phone first (Yatra info tab).'));
     const o = {};
     list.forEach((p) => { o[p] = Date.now(); });
     return store.update('att/' + stop, o);
@@ -492,6 +492,15 @@
       };
       const others = st.admin ? people().filter(([pid]) => !rows.includes(pid)) : [];
       const open = openNow.size ? openNow.has(String(i)) : i === firstOpen;
+      if (!st.admin) { // swamis: view only — sponsor and menu
+        return `<details class="card food" data-i="${i}" ${open ? 'open' : ''}>
+        <summary><div><div class="fs">${esc(S[i].name)}</div><div class="small">${Y.fmtDay(S[i].arrive || S[i].depart, T.tz)}${S[i].arrive ? ' · arrive ' + Y.fmtTime(S[i].arrive, T.tz) : ''}</div></div></summary>
+        ${f.sponsor ? `<div class="sponsor">🙏 Sponsored by <b>${esc(f.sponsor)}</b></div>` : ''}
+        ${f.note ? `<div class="small">${esc(f.note)}</div>` : ''}
+        <h3 class="grp-h">Menu</h3>
+        <ul class="food-menu">${its.map(([, it]) => `<li>${esc(it.n)}</li>`).join('')}</ul>
+      </details>`;
+      }
       return `<details class="card food" data-i="${i}" ${open ? 'open' : ''}>
         <summary><div><div class="fs">${esc(S[i].name)}</div><div class="small">${Y.fmtDay(S[i].arrive || S[i].depart, T.tz)}${S[i].arrive ? ' · arrive ' + Y.fmtTime(S[i].arrive, T.tz) : ''}</div></div>
           <span class="fcount">${list.length - noAnswer.length}/${list.length}</span></summary>
@@ -511,7 +520,7 @@
   }
   $('foodBox').addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
-    if (chip) {
+    if (chip && st.admin) {
       const row = chip.closest('.order-row'), i = row.dataset.i, pid = row.dataset.pid, k = chip.dataset.item;
       const f = st.food[i];
       if (closed(f) && !st.admin) { Y.toast('Orders are closed for this stop'); return; }

@@ -1,17 +1,28 @@
 // App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const views = ['gate', 'roll', 'trip', 'bus', 'food', 'help'];
-  // guest = no trip code yet (sees only the code screen), swami = trip code, admin = coordinator code (adds Attendance).
+  const views = ['gate', 'roll', 'trip', 'info', 'notify', 'food', 'contacts', 'help'];
+  // guest = no trip code yet (sees only the code screen), swami = trip code, admin = coordinator code.
+  // Tab order for each role is set in app.css (.appnav order).
+  const TABS = {
+    guest: ['gate'],
+    swami: ['trip', 'info', 'help', 'food'],
+    admin: ['roll', 'trip', 'notify', 'food', 'contacts', 'help'],
+  };
   let role = localStorage.getItem('yatra-role') || 'guest';
   document.body.dataset.role = role;
-  const allowed = () => (role === 'admin' ? views.filter((v) => v !== 'gate')
-    : role === 'swami' ? views.filter((v) => v !== 'gate' && v !== 'roll') : ['gate']);
+  const allowed = () => TABS[role] || TABS.guest;
   const home = () => (role === 'admin' ? 'roll' : role === 'swami' ? 'trip' : 'gate'); // the screen the app opens on
 
-  // ---------- views (#roll, #trip, #bus, #food, #help) ----------
+  // ---------- views (#roll, #trip, #info, #notify, #food, #contacts, #help) ----------
   function show(v) {
+    if (v === 'bus') v = role === 'admin' ? 'notify' : 'info'; // old links (#bus) and notifications
     if (!allowed().includes(v)) v = home();
+    if (v === 'info' || v === 'notify') { // the bus-time panel lives in whichever of the two is open
+      const panel = $('busPanel');
+      $('view-' + v).querySelector('.bus-slot').appendChild(panel);
+      panel.hidden = false;
+    }
     views.forEach((x) => { $('view-' + x).hidden = x !== v; });
     document.querySelectorAll('.appnav button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
     document.body.dataset.view = v;

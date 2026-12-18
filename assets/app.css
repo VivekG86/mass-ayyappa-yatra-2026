@@ -463,7 +463,6 @@ body[data-view="trip"] .toast { bottom: calc(190px + env(safe-area-inset-bottom)
 @media (max-width: 400px) { body.app .top .om { display: none; } }
 
 /* ---------- roles: attendance is for coordinators ---------- */
-body:not([data-role="admin"]) .appnav [data-view="roll"] { display: none; }
 .appnav .nav-help { position: relative; }
 .appnav .nav-help.has i { filter: none; opacity: 1; animation: shake .6s infinite; }
 .appnav .nav-help.has::after {
@@ -539,3 +538,25 @@ body[data-role="guest"] #livePill { display: none !important; }
 .gate-om { font-size: 54px; }
 .gate-card h2 { margin: 0; }
 .gate-card .join-form input { text-align: center; font-size: 18px; letter-spacing: .05em; }
+
+/* ---------- tabs per role (lists in app.js TABS) ---------- */
+body[data-role="swami"] .appnav :is([data-view="roll"], [data-view="notify"], [data-view="contacts"]),
+body[data-role="admin"] .appnav [data-view="info"] { display: none; }
+body[data-role="swami"] .appnav [data-view="trip"] { order: 1; }
+body[data-role="swami"] .appnav [data-view="info"] { order: 2; }
+body[data-role="swami"] .appnav [data-view="help"] { order: 3; }
+body[data-role="swami"] .appnav [data-view="food"] { order: 4; }
+body[data-role="admin"] .appnav [data-view="roll"] { order: 1; }
+body[data-role="admin"] .appnav [data-view="trip"] { order: 2; }
+body[data-role="admin"] .appnav [data-view="notify"] { order: 3; }
+body[data-role="admin"] .appnav [data-view="food"] { order: 4; }
+body[data-role="admin"] .appnav [data-view="contacts"] { order: 5; }
+body[data-role="admin"] .appnav [data-view="help"] { order: 6; }
+body:not([data-role="admin"]) .for-admin, body[data-role="admin"] .for-swami { display: none; }
+/* six tabs fit on a phone: smaller labels that may wrap to two lines */
+body[data-role="admin"] .appnav button { min-width: 0; padding-left: 2px; padding-right: 2px; }
+body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.15; text-align: center; white-space: normal; }
+.placeholder { border: 2px dashed var(--line); background: transparent; box-shadow: none; }
+.placeholder h2 { margin-bottom: 4px; }
+.food-menu { margin: 6px 0 2px; padding-left: 20px; }
+.food-menu li { margin: 2px 0; }

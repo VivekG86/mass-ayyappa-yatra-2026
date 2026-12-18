@@ -82,8 +82,27 @@
     </aside>
   </div>
 
-  <section class="view page" id="view-bus" hidden>
+  <!-- Yatra info (swamis) and Notification (coordinators). The bus-time panel below moves into whichever is open. -->
+  <section class="view page" id="view-info" hidden>
     <div class="page-in">
+      <div class="card placeholder"><h2>ℹ️ Yatra information</h2><p class="small">Coming soon: everything swamis need to know about the yatra.</p></div>
+      <div class="bus-slot"></div>
+    </div>
+  </section>
+  <section class="view page" id="view-notify" hidden>
+    <div class="page-in">
+      <div class="card placeholder"><h2>🔔 Notifications</h2><p class="small">Coming soon: send notifications and set the timing for each stop.</p></div>
+      <div class="bus-slot"></div>
+    </div>
+  </section>
+  <section class="view page" id="view-contacts" hidden>
+    <div class="page-in">
+      <div class="card placeholder"><h2>📞 Temple contacts</h2><p class="small">Coming soon: contact people and phone numbers for each temple.</p></div>
+    </div>
+  </section>
+
+  <div id="busPanel" hidden>
+    <div>
       <div class="card board" id="boardCard"></div>
       <div class="card" id="meCard"></div>
       <div class="card" id="alertCard">
@@ -112,7 +131,7 @@
         <div id="boardList"></div>
       </div>
     </div>
-  </section>
+  </div>
 
   <section class="view page" id="view-food" hidden>
     <div class="page-in">
@@ -137,10 +156,12 @@
 
   <nav class="appnav" aria-label="Sections">
     <button type="button" data-view="roll"><i>✅</i><span>Attendance</span></button>
-    <button type="button" data-view="trip"><i>🗺️</i><span>Trip</span></button>
-    <button type="button" data-view="bus"><i>⏰</i><span>Bus time</span></button>
+    <button type="button" data-view="trip"><i>🗺️</i><span class="for-swami">Trip</span><span class="for-admin">Yatra</span></button>
+    <button type="button" data-view="info"><i>ℹ️</i><span>Yatra info</span></button>
+    <button type="button" data-view="notify"><i>🔔</i><span>Notification</span></button>
     <button type="button" data-view="food"><i>🍛</i><span>Food</span></button>
-    <button type="button" data-view="help" class="nav-help"><i>🆘</i><span>Help</span></button>
+    <button type="button" data-view="contacts"><i>📞</i><span>Temple contacts</span></button>
+    <button type="button" data-view="help" class="nav-help"><i>🆘</i><span>SOS</span></button>
   </nav>
 
   <div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarmTitle" hidden>

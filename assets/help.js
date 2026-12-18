@@ -66,7 +66,7 @@
         <textarea class="help-msg" rows="2" maxlength="300" placeholder="Anything else? Where are you? (optional)">${esc(form.msg)}</textarea>
         <label class="help-loc"><input type="checkbox" ${form.loc ? 'checked' : ''} data-loc> Share my location with the alert</label>
         <button type="button" class="sos-btn ${armed ? 'armed' : ''}" data-sos>${armed ? 'Tap again to send to everyone' : '🆘 Send help alert'}</button>
-        <div class="small">Sending as <b>${esc(myName())}</b>${mine().length ? '' : ' — pick your name on the <a href="#bus">Bus time</a> tab so people know who it is'}.</div>
+        <div class="small">Sending as <b>${esc(myName())}</b>${mine().length ? '' : ' — pick your name on the <a href="#bus">Yatra info</a> tab so people know who it is'}.</div>
         <div class="sos-911">Emergency? <a href="tel:911">📞 Call 911</a> first.</div>
       </div>`)
       + (others.length ? `<h3 class="grp-h">Help alerts</h3>${others.map(alertCard).join('')}` : '');

@@ -338,7 +338,7 @@
     if (b) b.onclick = () => pwa.install();
   }
   window.addEventListener('yatra:install', renderInstall);
-  window.addEventListener('yatra:view', (e) => { if (e.detail === 'bus') render(); });
+  window.addEventListener('yatra:view', (e) => { if (e.detail === 'info' || e.detail === 'notify') render(); });
 
   render();
   renderSoundHint();

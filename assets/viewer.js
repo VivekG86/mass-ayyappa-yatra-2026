@@ -168,7 +168,7 @@
       $('nowLabel').textContent = 'Completed';
       $('nowHeadline').textContent = 'Yatra complete — Swamiye Saranam! 🙏';
       meta.push(`Back in Troy at <b>${Y.fmtTime(new Date(p.arrived[N - 1]).toISOString(), T.tz)}</b>`);
-    } else if (!live) {
+    } else if (!live && !Object.keys(p.arrived).length && p.departed[0] == null) {
       $('nowLabel').textContent = 'Starts ' + Y.fmtDay(S[0].depart, T.tz);
       $('nowHeadline').textContent = 'Depart ' + Y.fmtTime(S[0].depart, T.tz);
       const ms = new Date(S[0].depart) - Date.now();
@@ -188,8 +188,10 @@
         meta.push(`<b>${Math.round(remain)} mi</b> to go`);
         meta.push(`ETA <b>${etaClock(remain)}</b>`);
       }
-      if (live.speed != null && live.speed >= 0) meta.push(`<b>${Math.round(live.speed * 2.237)}</b> mph`);
+      if (live && live.speed != null && live.speed >= 0) meta.push(`<b>${Math.round(live.speed * 2.237)}</b> mph`);
     }
+    const lag = Y.lagLabel(Y.tripDelay(p, S), true);
+    if (lag) meta.unshift(`<b class="lag ${lag.cls}">${lag.text}</b>`);
     if (live) meta.push('Updated ' + Y.ago(live.ts));
     $('nowMeta').innerHTML = meta.map((m) => `<span>${m}</span>`).join('');
 
@@ -236,23 +238,31 @@
       html += `<div class="day"><h2>Day ${dayNo} · ${day}</h2>`;
       for (const i of list) {
         const s = S[i], st = status(i, cur, nx);
-        const times = [s.arrive && 'Arrive ' + Y.fmtTime(s.arrive, T.tz), s.depart && 'Depart ' + Y.fmtTime(s.depart, T.tz)].filter(Boolean).join(' · ')
-          + (s.changed ? '<span class="upd">updated</span>' : '');
-        let line = '';
+        const o = s._orig || s, ft = (iso) => Y.fmtTime(iso, T.tz);
+        const est = [o.arrive && 'arrive ' + ft(o.arrive), o.depart && 'depart ' + ft(o.depart)].filter(Boolean).join(' · ');
+        const times = (est ? '<span class="lbl">Est.</span> ' + est : '')
+          + (s.changed ? `<div class="revised">Updated: ${[s.arrive && 'arrive ' + ft(s.arrive), s.depart && 'depart ' + ft(s.depart)].filter(Boolean).join(' · ')}</div>` : '');
         const t = (ts) => Y.fmtTime(new Date(ts).toISOString(), T.tz);
-        if (st === 'here') line = i === 0 ? '● Getting ready to leave' : `● Here now · since ${t(p.arrived[i])}`;
-        else if (st === 'done') line = i === 0 ? `✓ Left at ${t(p.departed[0])}` : `✓ Visited · ${t(p.arrived[i])}` + (p.departed[i] ? `–${t(p.departed[i])}` : '');
+        const act = [p.arrived[i] != null && i > 0 && 'arrived ' + t(p.arrived[i]), p.departed[i] != null && 'left ' + t(p.departed[i])].filter(Boolean).join(' · ');
+        const lag = Y.lagLabel(Y.stopDelay(p, S, i));
+        const actual = act ? `<div class="actual"><span class="lbl">Actual</span> ${act}${lag ? ` <span class="lag ${lag.cls}">${lag.text}</span>` : ''}</div>` : '';
+        let line = '';
+        if (st === 'here') line = i === 0 ? '● Getting ready to leave' : '● Here now';
+        else if (st === 'done') line = '✓ Visited';
         else if (st === 'next' && remain != null) line = `Next · ~${Math.round(remain)} mi · ETA ${etaClock(remain)}`;
         else if (st === 'next') line = 'Next stop';
-        if (i === 0 && p.departed[0]) line = `✓ Left at ${t(p.departed[0])}`;
+        if (i === 0 && p.departed[0]) line = '';
+        const edit = Y.role && Y.role() === 'admin' ? `<button type="button" class="act-edit" data-act="${i}">✎ ${act ? 'Edit' : 'Enter'} actual time</button>` : '';
         html += `<div class="stop ${i === 0 && p.departed[0] ? 'done' : st} ${i === N - 1 ? 'last' : ''}" data-i="${i}">
           <div class="num ${S[i].final ? 'final' : S[i].temple ? 'temple' : S[i].icon ? 'iconic' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
           <div>
             <div class="name">${esc(s.name)}${s.final ? ' <span class="final-chip">Ayyappa Temple</span>' : ''}</div>
             <div class="city">${esc(s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
             <div class="times">${times}</div>
+            ${actual}
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
             ${line ? `<div class="status">${line}</div>` : ''}
+            ${edit}
           </div></div>`;
       }
       html += '</div>';
@@ -260,6 +270,8 @@
     $('timeline').innerHTML = html;
   }
   $('timeline').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (b) { openActual(+b.dataset.act); return; }
     const el = e.target.closest('.stop');
     if (!el) return;
     const i = +el.dataset.i, s = S[i];
@@ -270,6 +282,50 @@
     if (window.innerWidth <= 820) window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  // ---------- coordinators: enter the actual arrive / leave time of a stop ----------
+  function openActual(i) {
+    const s = S[i], p = state.progress, o = s._orig || s;
+    const hhmm = (ms) => (ms == null ? '' : Y.toInput(ms, T.tz).slice(11, 16));
+    let box = $('actualSheet');
+    if (!box) { box = document.createElement('div'); box.id = 'actualSheet'; box.className = 'sheet-wrap'; document.body.appendChild(box); }
+    const row = (k, label, plan) => `<label class="act-row"><span>${label}<small>${plan ? 'Est. ' + Y.fmtTime(plan, T.tz) : ''}</small></span>
+      <input type="time" data-k="${k}" value="${hhmm(p[k][i])}"><button type="button" class="btn" data-now="${k}">Now</button></label>`;
+    box.innerHTML = `<div class="sheet" role="dialog" aria-label="Actual time">
+      <h3>${esc(s.name)}</h3>
+      ${i > 0 ? row('arrived', 'Arrived', o.arrive) : ''}
+      ${i < N - 1 ? row('departed', 'Left', o.depart) : ''}
+      <p class="small act-msg"></p>
+      <div class="row"><button type="button" class="btn primary" data-save>Save</button><button type="button" class="btn" data-cancel>Cancel</button></div>
+    </div>`;
+    box.hidden = false;
+    const msg = (t) => { box.querySelector('.act-msg').textContent = t; };
+    // a time like 7:41 belongs to the day of the planned time (or the day before/after, whichever is closest)
+    const toMs = (k, v) => {
+      if (!v) return null;
+      const plan = Date.parse(k === 'arrived' ? (o.arrive || o.depart) : (o.depart || o.arrive));
+      let ms = Y.fromInput(Y.toInput(plan, T.tz).slice(0, 10) + 'T' + v, T.utcOffset);
+      while (ms - plan > 12 * 3600e3) ms -= 86400e3;
+      while (plan - ms > 12 * 3600e3) ms += 86400e3;
+      return ms;
+    };
+    box.onclick = (e) => {
+      if (e.target === box || e.target.closest('[data-cancel]')) { box.hidden = true; return; }
+      const nb = e.target.closest('[data-now]');
+      if (nb) { box.querySelector(`input[data-k="${nb.dataset.now}"]`).value = hhmm(Date.now()); return; }
+      if (!e.target.closest('[data-save]')) return;
+      const v = {};
+      box.querySelectorAll('input[data-k]').forEach((inp) => { v[inp.dataset.k] = toMs(inp.dataset.k, inp.value); });
+      if (v.arrived != null && v.departed != null && v.departed < v.arrived) { msg('"Left" is before "Arrived". Please check the times.'); return; }
+      if (i > 0 && v.departed != null && v.arrived == null) { msg('Enter "Arrived" too.'); return; }
+      const up = {};
+      if ('arrived' in v) up['arrived/' + i] = v.arrived;
+      if ('departed' in v) up['departed/' + i] = v.departed;
+      msg('Saving…');
+      Y.store.update('progress', up).then(() => { box.hidden = true; Y.toast && Y.toast('Saved ' + s.name + ' ✓'); })
+        .catch((err) => msg('Could not save: ' + err.message));
+    };
+  }
+
   function setTrail(points) {
     state.trail = points;
     trailLine.setLatLngs(points);
@@ -278,6 +334,7 @@
   // ---------- data sources ----------
   if (window.FIREBASE_CONFIG && window.firebase) startFirebase();
   render();
+  Y.renderTrip = render;
   setInterval(render, 30000); // refresh "x min ago" and countdowns
 
   function startFirebase() {

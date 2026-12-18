@@ -35,6 +35,7 @@
     localStorage.setItem('yatra-role', r);
     document.body.dataset.role = r;
     show(location.hash.slice(1));
+    if (window.Yatra.renderTrip) window.Yatra.renderTrip(); // coordinators get the "actual time" buttons
   };
 
   // ---------- toast ----------

@@ -94,5 +94,32 @@
     });
   }
 
-  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule };
+  // ---------- on time / late / early, against the original plan (the reservation) ----------
+  const ON_TIME_MIN = 5; // within 5 minutes counts as on time
+  const planned = (s, k) => { const v = s._orig ? s._orig[k] : s[k]; return v ? Date.parse(v) : null; };
+  // Delay at one stop: its departure if it has left, else its arrival. null when nothing is recorded or planned.
+  function stopDelay(p, stops, i) {
+    const s = stops[i];
+    for (const [k, pk] of [['departed', 'depart'], ['arrived', 'arrive']]) {
+      const at = p[k][i], plan = planned(s, pk);
+      if (at != null && plan != null) return { mins: Math.round((at - plan) / 60000), kind: pk, at, plan };
+    }
+    return null;
+  }
+  // The latest recorded delay along the trip = how the yatra is running right now.
+  function tripDelay(p, stops) {
+    for (let i = stops.length - 1; i >= 0; i--) { const d = stopDelay(p, stops, i); if (d) return Object.assign({ i }, d); }
+    return null;
+  }
+  function fmtMins(m) { m = Math.abs(m); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + ' min' : ''}`.trim() : m + ' min'; }
+  // {cls, text} for a delay: late in red, early or on time in green
+  function lagLabel(d, running) {
+    if (!d) return null;
+    if (Math.abs(d.mins) <= ON_TIME_MIN) return { cls: 'ontime', text: 'On time' };
+    return d.mins > 0 ? { cls: 'late', text: (running ? 'Running ' : '') + fmtMins(d.mins) + ' late' }
+      : { cls: 'early', text: fmtMins(d.mins) + ' early' };
+  }
+
+  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule,
+    planned, stopDelay, tripDelay, lagLabel };
 })();

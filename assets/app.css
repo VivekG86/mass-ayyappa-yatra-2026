@@ -461,3 +461,48 @@ body[data-view="trip"] .toast { bottom: calc(190px + env(safe-area-inset-bottom)
   body.app .pill { padding: 5px 8px; }
 }
 @media (max-width: 400px) { body.app .top .om { display: none; } }
+
+/* ---------- roles: attendance is for coordinators ---------- */
+body:not([data-role="admin"]) .appnav [data-view="roll"] { display: none; }
+.appnav .nav-help { position: relative; }
+.appnav .nav-help.has i { filter: none; opacity: 1; animation: shake .6s infinite; }
+.appnav .nav-help.has::after {
+  content: attr(data-n); position: absolute; top: 2px; right: calc(50% - 22px); min-width: 18px; height: 18px; border-radius: 9px;
+  background: var(--red); color: #fff; font-size: 11px; line-height: 18px; text-align: center; padding: 0 4px;
+}
+.role-note { margin-top: 8px; color: var(--green); font-weight: 700; }
+.coord-code { margin-top: 10px; }
+.coord-code summary { cursor: pointer; }
+
+/* ---------- attendance: return time, call buttons ---------- */
+.roll-time { border-top: 1px solid var(--line); padding-top: 10px; margin: 2px 0 12px; }
+.roll-time .rt-hint { color: var(--muted); font-weight: 400; }
+.rt-row { display: flex; gap: 6px; margin: 4px 0; }
+.rt-in { font: inherit; font-size: 17px; font-weight: 600; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; flex: 1; min-width: 0; }
+.rt-row .btn { flex: none; }
+.prow { display: flex; gap: 6px; align-items: stretch; }
+.prow .person { flex: 1; min-width: 0; }
+.prow .pc { flex: none; width: 46px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-decoration: none; font-size: 19px; }
+
+/* ---------- help ---------- */
+.sos h2 { margin-bottom: 4px; }
+.sos .why { margin: 10px 0; }
+.help-msg { font: inherit; font-size: 16px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+.help-loc { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; font-size: 14px; }
+.help-loc input { width: 20px; height: 20px; accent-color: var(--red); }
+.sos-btn {
+  width: 100%; border: 0; border-radius: 16px; padding: 22px 12px; margin-bottom: 8px; background: var(--red); color: #fff;
+  font-size: 22px; font-weight: 800; box-shadow: 0 6px 18px rgba(192,57,43,.35);
+}
+.sos-btn.armed { background: #7d1d12; animation: alarmBg 1s infinite; }
+.sos-911 { margin-top: 10px; font-size: 14px; }
+.sos-911 a { font-weight: 700; color: var(--red); }
+.sos.sent { border: 2px solid var(--red); }
+.help-card { border-left: 4px solid var(--red); display: grid; gap: 4px; }
+.help-card.done { border-left-color: var(--green); opacity: .75; }
+.help-card .hc-top { display: flex; justify-content: space-between; align-items: baseline; }
+.help-card .row { margin-top: 6px; flex-wrap: wrap; }
+.help-alarm .alarm-body a { color: #fff; font-weight: 700; }
+.help-alarm .help-actions { display: grid; gap: 10px; }
+.help-alarm .big { background: #fff; color: var(--red); }
+.help-alarm .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); text-decoration: none; text-align: center; }

@@ -80,7 +80,7 @@
           <label class="switch"><input type="checkbox" id="alarmOn" checked><span></span></label>
         </div>
         <div class="alert-row">
-          <div><b>Phone notifications</b><div class="small" id="pushHint">Reminders 15 min and 5 min before, and when it is time — even when the phone is locked.</div></div>
+          <div><b>Phone notifications</b><div class="small" id="pushHint">Bus-time reminders and help alerts — even when the phone is locked.</div></div>
           <button type="button" class="btn small-btn" id="pushBtn">Turn on</button>
         </div>
         <div class="row"><button type="button" class="btn" id="testAlarm">🔔 Test the alarm</button></div>
@@ -104,7 +104,14 @@
     </div>
   </section>
 
-  <section class="view page" id="view-roll">
+  <section class="view page" id="view-help" hidden>
+    <div class="page-in">
+      <div id="helpJoin"></div>
+      <div id="helpBox"></div>
+    </div>
+  </section>
+
+  <section class="view page" id="view-roll" hidden>
     <div class="page-in">
       <div id="rollJoin"></div>
       <div id="rollBox"></div>
@@ -116,6 +123,7 @@
     <button type="button" data-view="trip"><i>🗺️</i><span>Trip</span></button>
     <button type="button" data-view="bus"><i>⏰</i><span>Bus time</span></button>
     <button type="button" data-view="food"><i>🍛</i><span>Food</span></button>
+    <button type="button" data-view="help" class="nav-help"><i>🆘</i><span>Help</span></button>
   </nav>
 
   <div id="alarm" class="alarm" role="alertdialog" aria-labelledby="alarmTitle" hidden>
@@ -123,8 +131,15 @@
       <div class="alarm-icon">🚌</div>
       <div class="alarm-title" id="alarmTitle">Time to return to the bus!</div>
       <div class="alarm-body" id="alarmBody"></div>
-      <button type="button" class="big" id="alarmBoard">✅ I'm on the bus</button>
-      <button type="button" class="btn" id="alarmStop">Stop the sound</button>
+      <button type="button" class="big" id="alarmStop">OK — I'm coming 🙏</button>
+    </div>
+  </div>
+  <div id="helpAlarm" class="alarm help-alarm" role="alertdialog" aria-labelledby="helpTitle" hidden>
+    <div class="alarm-in">
+      <div class="alarm-icon">🆘</div>
+      <div class="alarm-title" id="helpTitle">A swami needs help</div>
+      <div class="alarm-body" id="helpBody"></div>
+      <div class="help-actions" id="helpActions"></div>
     </div>
   </div>
   <div id="toast" class="toast" role="status" hidden></div>
@@ -143,5 +158,6 @@
   <script src="assets/app.js"></script>
   <script src="assets/crew.js"></script>
   <script src="assets/bustime.js"></script>
+  <script src="assets/help.js"></script>
 </body>
 </html>

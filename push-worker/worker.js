@@ -3,6 +3,8 @@
 //  • Every minute (cron) it reads trips/<TRIP_ID>/boardBy from Firebase and, 15 min before,
 //    5 min before and at the bus time, sends a notification to every registered phone.
 //  • Coordinators can send "Please return to the bus now" at any time (POST /send with ADMIN_KEY).
+//  • Help alerts: the app writes a nameless trips/<TRIP_ID>/helpPing/{id} = {ts} and calls POST /help;
+//    this sends "A swami needs help" to every phone (once per alert). The cron also checks, in case that call was lost.
 // Standard Web Push (RFC 8030/8291/8292): works with Chrome/Android, Safari/iPhone (installed app), Firefox, Edge.
 //
 // Settings (wrangler.toml [vars] + secrets): FIREBASE_DB_URL, TRIP_ID, TZ, VAPID_PUBLIC, VAPID_SUBJECT,
@@ -36,6 +38,11 @@ export default {
         return cors(text('ok'));
       }
 
+      if (url.pathname === '/help') { // anyone may call it; it only sends if a fresh help ping really exists
+        const r = await sendHelp(env, String(body.id || ''), Date.now());
+        return cors(json200(r));
+      }
+
       // ----- coordinators only -----
       if (!env.ADMIN_KEY || !safeEqual(String(body.key || ''), env.ADMIN_KEY)) return cors(text('Wrong coordinator key', 403));
       if (url.pathname === '/count') {
@@ -58,7 +65,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(checkBoardBy(env, event.scheduledTime));
+    ctx.waitUntil(Promise.all([checkBoardBy(env, event.scheduledTime), checkHelp(env, event.scheduledTime)]));
   },
 };
 
@@ -81,6 +88,28 @@ async function checkBoardBy(env, now) {
     payload.key = `${bb.i}-${bb.at}-${m}`;
     await sendAll(env, payload, m ? 600 : 900);
   }
+}
+
+// ---------- help alerts ----------
+const HELP_FRESH = 10 * 60000; // only alerts from the last 10 minutes are sent
+async function sendHelp(env, id, now) {
+  if (!/^[-\w]{10,40}$/.test(id)) return { sent: 0, why: 'bad id' };
+  if (await env.SUBS.get('help:' + id)) return { sent: 0, why: 'already sent' };
+  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/helpPing/${id}.json`);
+  const ping = r.ok ? await r.json() : null;
+  if (!ping || typeof ping.ts !== 'number' || now - ping.ts > HELP_FRESH || ping.ts - now > 60000) return { sent: 0, why: 'no fresh alert' };
+  await env.SUBS.put('help:' + id, String(now), { expirationTtl: 86400 });
+  return sendAll(env, {
+    kind: 'help', title: '🆘 A swami needs help', body: 'Open the yatra app to see who needs help and where.',
+    alarm: true, tag: 'help-' + id, key: 'help-' + id, url: './#help',
+  }, 900);
+}
+async function checkHelp(env, now) {
+  const q = `orderBy=%22ts%22&startAt=${now - HELP_FRESH}`;
+  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/helpPing.json?${q}`);
+  if (!r.ok) return;
+  const pings = (await r.json()) || {};
+  for (const id of Object.keys(pings)) await sendHelp(env, id, now);
 }
 
 // ---------- sending ----------

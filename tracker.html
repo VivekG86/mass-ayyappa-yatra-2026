@@ -98,8 +98,8 @@
 
     <div class="card" id="peopleCard">
       <h2>People on the trip</h2>
-      <p class="small">One name per line, in the order the attendance list shows them (coordinators can also change the order in the app). Used for attendance and food orders. Renaming keeps a person's check-ins only if the name stays the same.</p>
-      <textarea id="peopleText" rows="10" placeholder="Arun Kumar&#10;Bala Subramanian&#10;…"></textarea>
+      <p class="small">One person per line, in the order the attendance list shows them (coordinators can also change the order in the app). Add a phone number after a comma to get call and WhatsApp buttons in Attendance: <code>Arun Kumar, 248-555-0101</code>. Phone numbers are visible only to coordinators. Renaming keeps a person's check-ins only if the name stays the same.</p>
+      <textarea id="peopleText" rows="10" placeholder="Arun Kumar, 248-555-0101&#10;Bala Subramanian, 248-555-0102&#10;…"></textarea>
       <div class="row"><button id="peopleSave" class="btn primary" type="button">Save list</button></div>
       <p class="small" id="peopleMsg"></p>
     </div>
@@ -112,15 +112,18 @@
     </div>
 
     <div class="card" id="codeCard">
-      <h2>Trip code</h2>
-      <p class="small">Travellers enter this once to see attendance and food. Share it only in the yatra WhatsApp group.</p>
+      <h2>Trip codes</h2>
+      <p class="small"><b>Swami code</b>: swamis enter it once for food choices, bus-time alarms and the help button. Share it in the yatra WhatsApp group.</p>
       <div class="row"><input id="codeInput" autocomplete="off" autocapitalize="characters" placeholder="e.g. SARANAM26"><button id="codeSave" class="btn primary" type="button">Save code</button></div>
       <p class="small" id="codeMsg"></p>
+      <p class="small"><b>Coordinator code</b>: makes a phone a coordinator (attendance, phone numbers, times, these tools). Share it only with coordinators.</p>
+      <div class="row"><input id="adminCodeInput" autocomplete="off" autocapitalize="characters" placeholder="e.g. a longer secret code"><button id="adminCodeSave" class="btn primary" type="button">Save code</button></div>
+      <p class="small" id="adminCodeMsg"></p>
     </div>
 
     <div class="card">
       <h2>One-time setup</h2>
-      <p class="small">This phone's tracker ID (add it under <b>admins</b> in the Firebase database, see README):</p>
+      <p class="small">To make a phone a coordinator, open the app on it and enter the <b>coordinator code</b>. (Or add this tracker ID under <b>admins</b> in the Firebase database.)</p>
       <code class="uid" id="uid">signing in…</code>
       <p class="small"><a href="./" id="appLink">← Back to the app</a></p>
     </div>

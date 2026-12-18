@@ -1,12 +1,16 @@
 // App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const views = ['roll', 'trip', 'bus', 'food'];
-  const HOME = 'roll'; // the screen the app opens on
+  const views = ['roll', 'trip', 'bus', 'food', 'help'];
+  // guest = no trip code yet, swami = trip code, admin = coordinator code. Attendance is for coordinators only.
+  let role = localStorage.getItem('yatra-role') || 'guest';
+  document.body.dataset.role = role;
+  const allowed = () => (role === 'admin' ? views : views.filter((v) => v !== 'roll'));
+  const home = () => (role === 'admin' ? 'roll' : 'trip'); // the screen the app opens on
 
-  // ---------- views (#trip, #bus, #food; Attendance is the home screen) ----------
+  // ---------- views (#roll, #trip, #bus, #food, #help) ----------
   function show(v) {
-    if (!views.includes(v)) v = HOME;
+    if (!allowed().includes(v)) v = home();
     views.forEach((x) => { $('view-' + x).hidden = x !== v; });
     document.querySelectorAll('.appnav button').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
     document.body.dataset.view = v;
@@ -16,14 +20,22 @@
   document.querySelectorAll('.appnav button').forEach((b) => {
     b.onclick = () => {
       const v = b.dataset.view;
-      history.replaceState(null, '', v === HOME ? location.pathname + location.search : '#' + v);
+      history.replaceState(null, '', v === home() ? location.pathname + location.search : '#' + v);
       show(v);
       window.scrollTo(0, 0);
     };
   });
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   show(location.hash.slice(1));
-  window.Yatra.showView = (v) => { location.hash = v === HOME ? '' : v; show(v); };
+  window.Yatra.showView = (v) => { location.hash = v === home() ? '' : v; show(v); };
+  window.Yatra.role = () => role;
+  window.Yatra.setRole = (r) => {
+    if (r === role) return;
+    role = r;
+    localStorage.setItem('yatra-role', r);
+    document.body.dataset.role = r;
+    show(location.hash.slice(1));
+  };
 
   // ---------- toast ----------
   let toastT = null;

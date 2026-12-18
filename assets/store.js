@@ -36,7 +36,12 @@
       newKey() { return db.ref().push().key; },
       onConnected(cb) { db.ref('.info/connected').on('value', (s) => cb(!!s.val())); },
       isAdmin() {
-        if (!adminP) adminP = ready.then((uid) => db.ref('admins/' + uid).once('value')).then((s) => s.val() === true).catch(() => false);
+        if (!adminP) {
+          adminP = ready.then((uid) => Promise.all([
+            db.ref('admins/' + uid).once('value').then((s) => s.val() === true).catch(() => false),
+            db.ref(full('coords/' + uid)).once('value').then((s) => s.exists()).catch(() => false),
+          ])).then(([a, c]) => a || c).catch(() => false);
+        }
         return adminP;
       },
     };

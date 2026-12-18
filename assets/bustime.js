@@ -54,10 +54,7 @@
         <div class="bt-stop">at ${esc(bb.name || (S[bb.i] && S[bb.i].name) || '')}</div>
         <div class="bt-count" id="btCount">${ms > 0 ? left(ms) : 'Time’s up — please return now!'}</div>
         ${ms > 0 ? '<div class="small">left</div>' : ''}
-        ${myPids().length ? (aboard ? '<div class="aboard">✓ You are checked in on the bus</div>'
-          : `<button type="button" class="big go" id="imOnBus">✅ I'm on the bus${myPids().length > 1 ? ' (' + myPids().length + ')' : ''}</button>`) : ''}`;
-      const b = $('imOnBus');
-      if (b) b.onclick = () => onBus();
+        ${myPids().length && aboard ? '<div class="aboard">✓ The coordinators have marked you on the bus</div>' : ''}`;
     }
     renderBar();
     renderList();
@@ -86,12 +83,6 @@
       return `<div class="bl ${done ? 'done' : ''} ${i === cur ? 'here' : ''}"><span>${esc(s.name)}</span>
         <span class="bl-t">${Y.fmtDay(s.depart, T.tz).replace(/,.*/, '')} ${Y.fmtTime(s.depart, T.tz)}${s.changed ? '<span class="upd">updated</span>' : ''}${st ? `<em>${st}</em>` : ''}</span></div>`;
     }).join('');
-  }
-
-  function onBus() {
-    if (!bb) return;
-    Y.crew.checkIn(bb.i).then(() => { stopAlarm(); Y.toast('Marked on the bus ✓ Swamiye Saranam 🙏'); render(); })
-      .catch((e) => { stopAlarm(); Y.toast(e.message); });
   }
 
   // ---------- sound ----------
@@ -127,6 +118,12 @@
     })).then(() => { unlocked = true; renderSoundHint(); }).catch(() => {});
   }
   ['pointerdown', 'keydown', 'touchend'].forEach((ev) => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+  // shared with help.js, which rings the same loud sound for help alerts
+  Y.sound = {
+    ring() { if (!alarmOn()) return; alarmSnd.currentTime = 0; alarmSnd.play().catch(() => {}); if (navigator.vibrate) navigator.vibrate([600, 250, 600, 250, 600, 250, 1200]); },
+    stop() { alarmSnd.pause(); },
+    unlocked: () => unlocked,
+  };
 
   const alarmOn = () => localStorage.getItem('yatra-alarm') !== 'off';
   $('alarmOn').checked = alarmOn();
@@ -140,7 +137,6 @@
   function startAlarm(title, body, test) {
     $('alarmTitle').textContent = title || 'Time to return to the bus!';
     $('alarmBody').textContent = body || '';
-    $('alarmBoard').hidden = test || !myPids().length || !active();
     $('alarm').hidden = false;
     if (alarmOn()) {
       alarmSnd.currentTime = 0;
@@ -164,7 +160,6 @@
     Y.toast(text, 8000);
   }
   $('alarmStop').onclick = stopAlarm;
-  $('alarmBoard').onclick = onBus;
   $('testAlarm').onclick = () => {
     unlock();
     startAlarm('Test alarm 🔔', 'This is how the alarm sounds when it is time to return to the bus. Turn your volume up.', true);
@@ -210,17 +205,11 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', (e) => {
       const d = e.data || {};
-      if (d.type !== 'push') return;
+      if (d.type !== 'push' || d.kind === 'help') return; // help alerts are rung by help.js
       if (d.key && fired[d.key]) return;
       if (d.key) markFired(d.key);
       if (d.alarm) startAlarm(d.title, d.body); else chime(d.body || d.title);
     });
-  }
-  // Tapping "I'm on the bus" on a notification opens the app with ?onbus=1
-  if (new URLSearchParams(location.search).get('onbus')) {
-    const once = () => { if (bb && myPids().length) { onBus(); return true; } return false; };
-    let tries = 0;
-    const iv = setInterval(() => { if (once() || ++tries > 20) clearInterval(iv); }, 500);
   }
 
   // ---------- phone notifications (web push) ----------
@@ -232,12 +221,12 @@
     btn.hidden = false;
     btn.textContent = pushOn ? 'Turn off' : 'Turn on';
     btn.classList.toggle('primary', !pushOn);
-    const base = 'Reminders 15 min and 5 min before, and when it is time — even when the phone is locked.';
+    const base = 'Bus-time reminders and help alerts — even when the phone is locked.';
     if (!PUSH.url || !PUSH.publicKey) { hint.textContent = base + ' Coordinators: set up the free push service to switch this on (see README).'; btn.hidden = true; }
     else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; btn.hidden = true; }
     else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; btn.hidden = true; }
     else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; btn.hidden = true; }
-    else hint.textContent = pushOn ? 'On ✓ — you will get bus-time reminders on this phone.' : base;
+    else hint.textContent = pushOn ? 'On ✓ — you will get bus-time reminders and help alerts on this phone.' : base;
   }
   const b64 = (s) => {
     const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));

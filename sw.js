@@ -1,9 +1,9 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v7';
+const VERSION = 'yatra-v8';
 const SHELL = [
   './', 'index.html', 'tracker.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/config.js', 'assets/itinerary.js', 'assets/route.js', 'assets/common.js',
-  'assets/viewer.js', 'assets/store.js', 'assets/social.js', 'assets/app.js', 'assets/crew.js', 'assets/bustime.js',
+  'assets/viewer.js', 'assets/store.js', 'assets/social.js', 'assets/app.js', 'assets/crew.js', 'assets/bustime.js', 'assets/help.js',
   'assets/tracker.js', 'assets/coord.js', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
 ];
 const CDN = [
@@ -77,23 +77,22 @@ self.addEventListener('push', (e) => {
     vibrate: d.alarm ? [800, 300, 800, 300, 800, 300, 1500] : [300, 150, 300],
     icon: 'assets/icons/icon-192.png',
     badge: 'assets/icons/badge-96.png',
-    data: { url: './#bus' },
-    actions: d.alarm ? [{ action: 'onbus', title: "✅ I'm on the bus" }] : [],
+    data: { url: d.url || (d.kind === 'help' ? './#help' : './#bus') },
   };
   e.waitUntil(Promise.all([
     self.registration.showNotification(title, opts),
     // if the app is open, let it ring its own alarm too
     self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((cs) => cs.forEach((c) => c.postMessage({ type: 'push', title, body: opts.body, alarm: !!d.alarm, key: d.key }))),
+      .then((cs) => cs.forEach((c) => c.postMessage({ type: 'push', kind: d.kind, title, body: opts.body, alarm: !!d.alarm, key: d.key }))),
   ]));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = e.action === 'onbus' ? './?onbus=1#bus' : (e.notification.data && e.notification.data.url) || './';
+  const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     const c = cs.find((x) => new URL(x.url).pathname.endsWith('/') || x.url.includes('index.html'));
-    if (c && e.action !== 'onbus') { c.navigate(new URL('./#bus', self.registration.scope).href).catch(() => {}); return c.focus(); }
+    if (c) { c.navigate(new URL(url, self.registration.scope).href).catch(() => {}); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });

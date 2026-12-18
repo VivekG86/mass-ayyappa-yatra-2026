@@ -11,17 +11,19 @@
   };
 
   if (store.mode === 'off') {
-    ['peopleSave', 'codeSave', 'callBtn'].forEach((id) => { $(id).disabled = true; });
+    ['peopleSave', 'codeSave', 'adminCodeSave', 'callBtn'].forEach((id) => { $(id).disabled = true; });
     $('foodEditors').innerHTML = '<p class="small">Available once Firebase is set up.</p>';
     return;
   }
 
-  let people = {}, food = {};
+  let people = {}, food = {}, phones = {};
   store.ready.then(() => store.isAdmin()).then((admin) => {
     if (!admin && store.mode === 'live') {
-      say('peopleMsg', 'This phone is not a coordinator yet — add its ID under admins (see One-time setup).');
+      say('peopleMsg', 'This phone is not a coordinator yet — open the app and enter the coordinator code.');
     }
     store.on('people', (v) => { people = v || {}; renderPeople(); }, (e) => say('peopleMsg', 'Cannot read the list: ' + e.message));
+    store.on('phones', (v) => { phones = v || {}; renderPeople(); }, () => {});
+    store.on('secret/adminCode', (v) => { if (document.activeElement !== $('adminCodeInput')) $('adminCodeInput').value = v || ''; }, () => {});
     store.on('food', (v) => { food = v || {}; renderFood(); }, () => {});
     store.on('secret/joinCode', (v) => { if (document.activeElement !== $('codeInput')) $('codeInput').value = v || ''; }, () => {});
   });
@@ -31,11 +33,16 @@
   let peopleDirty = false;
   $('peopleText').addEventListener('input', () => { peopleDirty = true; });
   function renderPeople() {
-    if (!peopleDirty) $('peopleText').value = sorted().map(([, p]) => p.n).join('\n');
+    if (!peopleDirty) $('peopleText').value = sorted().map(([pid, p]) => p.n + (phones[pid] ? ', ' + phones[pid] : '')).join('\n');
     $('peopleSave').textContent = `Save list (${sorted().length} people)`;
   }
   $('peopleSave').onclick = () => {
-    const names = $('peopleText').value.split('\n').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 300);
+    // each line: "Name" or "Name, phone" (a phone number at the end of the line, after a comma, dash or space)
+    const lines = $('peopleText').value.split('\n').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 300).map((x) => {
+      const m = x.match(/^(.*?)[\s,;|–-]+(\+?\(?\d[\d\s().-]{6,}\d)$/);
+      return m ? { n: m[1].trim(), ph: m[2].replace(/\s+/g, ' ').trim() } : { n: x, ph: '' };
+    });
+    const names = lines.map((l) => l.n);
     const seen = new Set(), dup = names.filter((n) => { const k = n.toLowerCase(); if (seen.has(k)) return true; seen.add(k); return false; });
     if (dup.length) { say('peopleMsg', 'Same name twice: ' + dup.join(', ') + '. Add an initial to tell them apart.'); return; }
     // keep each person's id when the name is unchanged, so their check-ins and food choices stay
@@ -45,7 +52,16 @@
     names.forEach((n, o) => { next[byName[n.toLowerCase()] || store.newKey()] = { n: n.slice(0, 40), o }; });
     const removed = sorted().filter(([pid]) => !next[pid]).map(([, p]) => p.n);
     if (removed.length && !confirm(`Remove ${removed.length} ${removed.length === 1 ? 'person' : 'people'} from the trip?\n\n${removed.join(', ')}`)) return;
-    store.set('people', next).then(() => { peopleDirty = false; say('peopleMsg', `Saved ${names.length} people ✓`, true); })
+    const nextPhones = {};
+    Object.keys(next).forEach((pid) => {
+      const l = lines.find((x) => x.n.slice(0, 40).toLowerCase() === next[pid].n.toLowerCase());
+      if (l && l.ph) nextPhones[pid] = l.ph.slice(0, 30);
+    });
+    const withPhone = Object.keys(nextPhones).length;
+    store.set('people', next).then(() => store.set('phones', nextPhones)).then(() => {
+      peopleDirty = false;
+      say('peopleMsg', `Saved ${names.length} people ✓${withPhone ? ` (${withPhone} with phone numbers)` : ''}`, true);
+    })
       .catch((e) => say('peopleMsg', 'Could not save: ' + e.message));
   };
 
@@ -99,7 +115,14 @@
       .catch((e) => say('foodMsg', 'Could not save: ' + e.message));
   }
 
-  // ---------- trip code ----------
+  // ---------- trip codes ----------
+  $('adminCodeSave').onclick = () => {
+    const c = $('adminCodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (c.length < 5) { say('adminCodeMsg', 'Use at least 5 letters or numbers.'); return; }
+    if (c === $('codeInput').value.trim().toUpperCase()) { say('adminCodeMsg', 'Use a different code from the swami code.'); return; }
+    store.set('secret/adminCode', c).then(() => { $('adminCodeInput').value = c; say('adminCodeMsg', 'Coordinator code saved ✓', true); })
+      .catch((e) => say('adminCodeMsg', 'Could not save: ' + e.message));
+  };
   $('codeSave').onclick = () => {
     const c = $('codeInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (c.length < 5) { say('codeMsg', 'Use at least 5 letters or numbers.'); return; }

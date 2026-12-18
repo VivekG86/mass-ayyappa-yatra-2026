@@ -29,6 +29,7 @@
     state: st,
     onChange(f) { listeners.push(f); },
     names: (pids) => pids.map((p) => (st.people[p] ? st.people[p].n : '?')),
+    joinHtml: (k) => joinHtml(k),
     checkIn,
   };
   function changed() { renderAll(); listeners.forEach((f) => f(st)); }
@@ -46,9 +47,10 @@
         st.member = v != null || st.admin; // coordinators are members automatically
         cache.member = st.member;
         saveCache();
+        Y.setRole(st.admin ? 'admin' : st.member ? 'swami' : 'guest');
         if (st.member) subscribeCrew();
         changed();
-      }, () => { st.member = st.admin; if (st.admin) subscribeCrew(); changed(); });
+      }, () => { st.member = st.admin; Y.setRole(st.admin ? 'admin' : 'guest'); if (st.admin) subscribeCrew(); changed(); });
     }).catch((e) => console.warn('sign-in failed', e));
   }
   let subscribed = false;
@@ -66,6 +68,7 @@
     keep('att');
     keep('food');
     keep('places');
+    if (st.admin) keep('phones'); // coordinators only
     keep('orders');
   }
 
@@ -82,7 +85,7 @@
     }
     if (!st.member) {
       return `<div class="card join"><h2>Travelling on the bus?</h2>
-        <p class="small">Enter the trip code from the yatra WhatsApp group to see attendance and food orders.</p>
+        <p class="small">Enter the trip code from the yatra WhatsApp group for food choices, bus-time alarms and the help button. Coordinators enter the coordinator code.</p>
         <form class="join-form" data-join>
           <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
           <button class="btn primary" type="submit">Join</button>
@@ -103,7 +106,10 @@
     return `<div class="card join done"><div class="small">On this phone</div>
       <div class="mine-names">${Y.crew.names(mine).map(esc).join(', ')}</div>
       <div class="row"><button type="button" class="btn" data-who-edit>Change</button>
-      ${st.admin ? '<a class="btn" href="tracker.html">Coordinator tools →</a>' : ''}</div></div>`;
+      ${st.admin ? '<a class="btn" href="tracker.html">Coordinator tools →</a>' : ''}</div>
+      ${st.admin ? '<div class="small role-note">✓ This phone is a coordinator</div>' : `<details class="coord-code"><summary class="small">Coordinator? Enter the coordinator code</summary>
+        <form class="join-form" data-join><input name="code" autocomplete="off" autocapitalize="characters" placeholder="Coordinator code" required>
+        <button class="btn primary" type="submit">Enter</button></form><p class="warn" data-join-err></p></details>`}</div>`;
   }
   document.addEventListener('submit', (e) => {
     const f = e.target.closest('[data-join]');
@@ -112,13 +118,22 @@
     const code = f.code.value.trim().toUpperCase();
     const errEl = f.parentElement.querySelector('[data-join-err]');
     errEl.textContent = '';
-    store.set('members/' + st.uid, code).then(() => {
+    const wrong = (err) => {
+      errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;
+    };
+    // the swami code first; if it isn't that, try the coordinator code
+    const asSwami = st.member ? Promise.reject(new Error('permission')) : store.set('members/' + st.uid, code);
+    asSwami.then(() => {
       st.member = true;
+      Y.setRole('swami');
       subscribeCrew();
       changed();
-    }).catch((err) => {
-      errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;
-    });
+      Y.toast('Welcome, Swamy 🙏');
+    }).catch(() => store.set('coords/' + st.uid, code).then(() => {
+      Y.toast('This phone is now a coordinator ✓');
+      localStorage.setItem('yatra-role', 'admin');
+      setTimeout(() => location.reload(), 800); // reload so every screen picks up coordinator access
+    })).catch(wrong);
   });
   // remember ticks while choosing, so live updates from other phones don't reset them
   document.addEventListener('change', (e) => {
@@ -180,8 +195,13 @@
   const placeName = (k) => (placeList().find(([x]) => x === k) || [, ''])[1];
   function renderRoll() {
     const box = $('rollBox');
-    $('rollJoin').innerHTML = st.member && store.mode !== 'off' ? '' : joinHtml('roll');
-    if (store.mode === 'off' || !st.member) { box.innerHTML = ''; return; }
+    if (store.mode === 'off' || !st.admin) { // attendance is for coordinators only
+      $('rollJoin').innerHTML = Y.role() === 'admin' && store.mode !== 'off' ? '<p class="small pad">Loading…</p>' // still checking this phone
+        : st.member ? '<p class="small pad">Attendance is kept by the coordinators.</p>' : joinHtml('roll');
+      box.innerHTML = '';
+      return;
+    }
+    $('rollJoin').innerHTML = '';
     const list = people();
     if (!list.length) { box.innerHTML = '<p class="small pad">No travellers yet. Coordinators add names on the coordinator page.</p>'; return; }
     if (!box.querySelector('.combo')) { // built once, so live updates never interrupt typing
@@ -192,6 +212,12 @@
             <input id="placeIn" class="place-in" autocomplete="off" maxlength="40" enterkeyhint="done" role="combobox" aria-expanded="false" aria-controls="placeList">
             <button type="button" class="combo-arrow" tabindex="-1" aria-label="Show places">▾</button>
             <ul id="placeList" class="combo-list" role="listbox" hidden></ul>
+          </div>
+          <div class="roll-time">
+            <label class="small" for="rtIn">Back on the bus by <span class="rt-hint">(everyone's alarm rings at this time)</span></label>
+            <div class="rt-row"><input id="rtIn" class="rt-in" type="time" required><button type="button" class="btn primary small-btn" data-rt-set>Set</button>
+              <button type="button" class="btn small-btn" data-rt-clear>Clear</button></div>
+            <div class="small rt-now"></div>
           </div>
           <div class="roll-stats"></div>
         </div>
@@ -204,6 +230,15 @@
     const att = st.att[place] || {};
     const here = list.filter(([pid]) => att[pid]).length, missing = list.length - here;
     const reorder = st.admin && st.reordering;
+    // the return time (boardBy) that every phone's countdown and alarm follow
+    const bb = st.boardBy, bbOn = bb && bb.at && Date.now() < bb.at + 30 * 60000;
+    box.querySelector('.rt-now').innerHTML = bbOn
+      ? `Now set: <b>${t12(bb.at)}</b> at ${esc(bb.name || placeName(String(bb.i)))}${Date.now() > bb.at ? ' (time is up)' : ''}`
+      : 'No return time set — swamis see no countdown.';
+    const rtIn = box.querySelector('.rt-in');
+    if (document.activeElement !== rtIn && !rtIn.dataset.touched) {
+      rtIn.value = bbOn ? new Date(bb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: T.tz }) : '';
+    }
     box.querySelector('.roll-stats').innerHTML = `
       <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
       <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
@@ -215,11 +250,15 @@
       : `<input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(q)}">`;
     if (hadFocus && !reorder) { const f = tools.querySelector('.find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
     const match = (p) => !q || p.n.toLowerCase().includes(q.toLowerCase());
+    const ph = st.phones || {};
+    const tel = (n) => String(n).replace(/[^\d+]/g, '');
+    const wa = (n) => { const d = tel(n).replace(/^\+/, ''); return d.length === 10 ? '1' + d : d; }; // US numbers without +1
     box.querySelector('.plist').innerHTML = list.map(([pid, p], idx) => reorder
       ? `<div class="person ro reo" data-pid="${pid}"><span class="num">${idx + 1}</span><span class="pn">${esc(p.n)}</span>
           <span class="mv"><button type="button" data-mv="-1" ${idx ? '' : 'disabled'} aria-label="Move up">▲</button><button type="button" data-mv="1" ${idx < list.length - 1 ? '' : 'disabled'} aria-label="Move down">▼</button></span></div>`
-      : `<button type="button" class="person ${att[pid] ? 'on' : ''}" data-pid="${pid}" ${match(p) ? '' : 'hidden'}>
-          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>`).join('');
+      : `<div class="prow" ${match(p) ? '' : 'hidden'}><button type="button" class="person ${att[pid] ? 'on' : ''}" data-pid="${pid}">
+          <span class="tick">${att[pid] ? '✓' : ''}</span><span class="pn">${esc(p.n)}</span><span class="pt">${att[pid] ? t12(att[pid]) : ''}</span></button>
+          ${ph[pid] ? `<a class="pc" href="tel:${esc(tel(ph[pid]))}" aria-label="Call ${esc(p.n)}">📞</a><a class="pc wa" href="https://wa.me/${esc(wa(ph[pid]))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(p.n)}">💬</a>` : ''}</div>`).join('');
     if (!box.querySelector('.combo-list').hidden) showPlaces();
   }
 
@@ -313,7 +352,7 @@
     if (e.target.matches('.place-in')) { showAll = false; showPlaces(); return; }
     if (!e.target.matches('.find')) return;
     const q = e.target.value.trim().toLowerCase();
-    rb.querySelectorAll('.person').forEach((b) => { b.hidden = q && !b.querySelector('.pn').textContent.toLowerCase().includes(q); });
+    rb.querySelectorAll('.prow').forEach((r) => { r.hidden = q && !r.querySelector('.pn').textContent.toLowerCase().includes(q); });
   });
   // while the list is open, a tap outside only closes it (so it can't tick a name by accident)
   document.addEventListener('click', (e) => {
@@ -355,6 +394,12 @@
     const opt = e.target.closest('.combo-list li[data-k], .combo-list li[data-new]');
     if (opt) { commitPlace(opt.dataset.k != null ? opt.dataset.k : null); return; }
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
+    if (e.target.closest('[data-rt-set]')) { setReturnTime(); return; }
+    if (e.target.closest('[data-rt-clear]')) {
+      store.set('boardBy', null).then(() => { Y.toast('Return time cleared'); }).catch((err) => Y.toast('Could not clear: ' + err.message));
+      const i = rb.querySelector('.rt-in'); i.value = ''; delete i.dataset.touched;
+      return;
+    }
     const mv = e.target.closest('[data-mv]');
     if (mv) { move(mv.closest('.person').dataset.pid, +mv.dataset.mv); return; }
     const b = e.target.closest('button.person');
@@ -367,6 +412,20 @@
     renderRoll();
     store.set(`att/${place}/${pid}`, on ? null : Date.now()).catch((err) => Y.toast('Could not save: ' + err.message));
   });
+  rb.addEventListener('change', (e) => { if (e.target.matches('.rt-in')) e.target.dataset.touched = '1'; });
+  // coordinators: the time everyone must be back on the bus at the chosen place (every phone counts down to it)
+  function setReturnTime() {
+    const inp = rb.querySelector('.rt-in'), v = inp.value;
+    if (!/^\d{2}:\d{2}/.test(v)) { Y.toast('Pick a time first'); inp.focus(); return; }
+    const [h, m] = v.split(':').map(Number);
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    if (d.getTime() < Date.now() - 12 * 3600000) d.setDate(d.getDate() + 1); // e.g. set late at night for the morning
+    const place = curPlace();
+    store.set('boardBy', { i: place, name: placeName(place), at: d.getTime() })
+      .then(() => { delete inp.dataset.touched; Y.toast(`Everyone back on the bus by ${t12(d.getTime())} ✓`); })
+      .catch((err) => Y.toast('Could not set the time: ' + err.message));
+  }
   // coordinators: move a name up or down; the order is saved for every phone
   function move(pid, d) {
     const list = people().map(([p]) => p), i = list.indexOf(pid), j = i + d;

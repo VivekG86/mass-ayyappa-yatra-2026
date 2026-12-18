@@ -5,15 +5,18 @@ Everything is free: no app store, no paid map keys, no server to rent.
 
 | Tab / page | Who uses it | What it does |
 |------------|-------------|--------------|
-| **Attendance** (opens first) | Travellers and coordinators | Type or pick the **Place** (suggestions as you type; a new name becomes a new place), then tap each name as they board. Coordinators can change the order of names |
+| **Attendance** (coordinators only, opens first) | Coordinators | Type or pick the **Place**, tap each name as they board, set the **back on the bus by** time, call or WhatsApp anyone, change the order of names |
 | **Trip** | Everyone, including family at home | Map with all stops, where the bus was last seen (updated every few minutes), itinerary, "Swamiye Saranam" reactions |
-| **Bus time** | Travellers | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications, "I'm on the bus" button |
+| **Bus time** | Swamis | Big "Be back on the bus by 3:15 PM" countdown, alarm sound, phone notifications |
 | **Food** | Travellers and sponsors | Each temple's sponsor and menu. People choose their food; live totals plus a "Copy order" text for the sponsor |
-| `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list, food menus, trip code |
+| **Help** | Everyone with a code | 🆘 button: every swami's and coordinator's phone rings, shows who needs help, the reason and (if shared) where they are. "I'm on my way" tells the swami help is coming |
+| `tracker.html` | Coordinators / the bus phone | Location updates, arrived/left, edit times, call everyone back, people list with phone numbers, food menus, both trip codes |
 
-**Who sees what.** The map, itinerary and prayer reactions are public. Names, attendance and food choices are visible only to phones
-that entered the **trip code** (share it only in the WhatsApp group). Only coordinator phones (listed under `admins`)
-can mark anyone on the bus, edit times, menus and the people list.
+**Two trip codes.** The map, itinerary and prayer reactions are public.
+- **Swami code**: food choices, bus-time alarms and the Help button. Share it in the yatra WhatsApp group.
+- **Coordinator code**: everything above plus Attendance, phone numbers, return times and `tracker.html`.
+  Share it only with coordinators: it shows everyone's phone numbers. Codes are not case-sensitive.
+Both codes are set on `tracker.html` and kept only in the database, never in this repo. So are phone numbers, which only coordinator phones can read.
 
 ## 1. Set up the free database (about 10 min, one time)
 
@@ -23,9 +26,9 @@ can mark anyone on the bus, edit times, menus and the people list.
 4. **Project settings (⚙) → Your apps → Web (`</>`)**, register an app (no hosting needed), and copy the `firebaseConfig` values into `assets/config.js` (replace `null`).
    Make sure `databaseURL` is included; it is shown on the Realtime Database page.
 5. **Realtime Database → Rules**: replace everything with the contents of [`database.rules.json`](database.rules.json) and click **Publish**.
-6. Open `tracker.html` on each coordinator phone and copy the **tracker ID** shown at the bottom.
-7. **Realtime Database → Data**: hover the top line, click **+**, and add a key `admins`. Under it add each tracker ID as a key with the value `true`.
-8. On `tracker.html`: set the **Trip code**, paste the **People** list (one name per line), and add **Food** menus for the temples.
+6. Make the first coordinator: open `tracker.html`, copy the **tracker ID** shown at the bottom, then in **Realtime Database → Data**
+   add a key `admins` and under it that ID with the value `true`. Other coordinators just enter the coordinator code in the app.
+7. On `tracker.html`: set both **Trip codes**, paste the **People** list (one per line, `Name, phone`), and add **Food** menus for the temples.
 
 The Firebase web config is not a secret, so it is fine to have it in the public site.
 The free plan is far more than a 3-day trip needs.
@@ -83,12 +86,13 @@ Installed apps pick up the new version the next time they're opened with signal.
 - **Running late?** Edit times → "Late by 20 min, from this stop" → the bus time, countdowns and reminders all move.
 - **📣 Call everyone back** rings every phone that has notifications on.
 
-**Travellers (the app)**
-- Once: enter the trip code and tick **who uses this phone** (you and family members).
-- At each stop: watch the **Bus time** countdown. Tap **I'm on the bus** when back (marks everyone on this phone in the attendance).
+**Swamis (the app)**
+- Once: enter the swami code, pick your name, and turn on notifications on the **Bus time** tab.
+- At each stop: watch the **Bus time** countdown; the alarm rings when it is time to be back.
 - Choose food for each temple in **Food** before it closes.
+- Need help anywhere? **Help → 🆘 Send help alert** (tap twice). Every phone rings; tap **I'm OK now** to cancel.
 
-**Attendance.** Open Attendance before leaving a stop. The **Place** box at the top starts on the stop being left. Tap it to pick another, or type: matching places are suggested, and a name that isn't in the list is saved as a new place (coordinators can remove added places with ✕). Tap a name to mark them on the bus; tap again to undo. Anyone with the trip code can tick names. Coordinators can tap **↕ Change order** to move names up or down for everyone.
+**Attendance.** Open Attendance before leaving a stop. The **Place** box at the top starts on the stop being left. Tap it to pick another, or type: matching places are suggested, and a name that isn't in the list is saved as a new place (coordinators can remove added places with ✕). Tap a name to mark them on the bus; tap again to undo. Only coordinators tick names. **Back on the bus by**: pick a time and tap **Set**; every swami's countdown and alarm follow it (**Clear** removes it). 📞 and 💬 call or WhatsApp a swami. **↕ Change order** moves names up or down for everyone.
 **Food.** Each temple card shows the sponsor, the menu and live totals. **Copy order for the sponsor** gives a WhatsApp-ready list with item counts and names.
 
 ### Fixing times (Edit times on `tracker.html`)

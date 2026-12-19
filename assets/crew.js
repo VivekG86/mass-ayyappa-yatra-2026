@@ -138,8 +138,14 @@
     profileChecked = true;
     store.get('profiles/' + st.uid).then((p) => {
       if (p) { st.me = { f: p.f, l: p.l, k: p.k || '' }; localStorage.setItem('yatra-me', JSON.stringify(st.me)); changed(); return; }
-      $('nameAsk').hidden = false;
+      if (window.ASK_NAMES) $('nameAsk').hidden = false;
     }).catch(() => {});
+  }
+  if (!window.ASK_NAMES) { // testing: the start screen asks only the trip code
+    document.body.classList.add('no-names');
+    document.querySelectorAll('.gate-form input[name="first"], .gate-form input[name="last"]').forEach((i) => { i.required = false; });
+    const intro = document.querySelector('#view-gate .gate-form') && document.querySelector('#view-gate .gate-form').previousElementSibling;
+    if (intro) intro.textContent = 'Enter the trip code from the yatra WhatsApp group to open the app.';
   }
   $('nameForm').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -192,7 +198,8 @@
     const code = f.code.value.trim().toUpperCase();
     const errEl = f.parentElement.querySelector('[data-join-err]');
     errEl.textContent = '';
-    const nm = f.first ? { f: cleanName(f.first.value), l: cleanName(f.last.value) } : null;
+    let nm = f.first ? { f: cleanName(f.first.value), l: cleanName(f.last.value) } : null;
+    if (nm && !window.ASK_NAMES && (!nm.f || !nm.l)) nm = null; // names switched off: the code is enough
     if (nm && (!nm.f || !nm.l)) { errEl.textContent = 'Please enter your first and last name.'; return; }
     const wrong = (err) => {
       errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;

@@ -24,3 +24,7 @@ window.PUSH_CONFIG = {
   url: "https://yatra-push.mtstroy.workers.dev",
   publicKey: "BJHIcnP_erk55ZpjUYXt81F1kC8X6dv1sh-FGkfI1D8YdArLeKnYmA9ffcJvIwRCO0P7-GhByd_vhdpHL102IZU",
 };
+
+// Ask each traveller's first and last name on the start screen (and once on phones that joined earlier).
+// false = testing: anyone with the trip code gets in, no name needed.
+window.ASK_NAMES = false;

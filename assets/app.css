@@ -599,3 +599,5 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 .info-sec li { margin: 6px 0; line-height: 1.45; }
 .info-sec p { margin: 8px 0 0; }
 #infoCard { order: 3; }
+/* names switched off (ASK_NAMES = false): the start screen asks only the trip code */
+body.no-names .gate-form input[name="first"], body.no-names .gate-form input[name="last"] { display: none; }

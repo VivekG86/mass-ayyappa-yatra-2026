@@ -150,7 +150,7 @@
   $('nameForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target, nm = { f: cleanName(f.first.value), l: cleanName(f.last.value) };
-    if (!nm.f || !nm.l) { $('nameErr').textContent = 'Please enter your first and last name.'; return; }
+    if (!nm.f) { $('nameErr').textContent = 'Please enter your first name.'; return; }
     saveProfile(nm).then(() => { $('nameAsk').hidden = true; Y.toast(`Thank you, ${nm.f} Swamy 🙏`); })
       .catch((err) => { $('nameErr').textContent = 'Could not save: ' + err.message; });
   });
@@ -175,13 +175,13 @@
       const m = st.me || {};
       return `<form class="card join name-edit" data-name-edit><h2>📱 On this phone</h2>
         <label class="small" for="neF">First name</label><input id="neF" name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" value="${esc(m.f || '')}" required>
-        <label class="small" for="neL">Last name</label><input id="neL" name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" value="${esc(m.l || '')}" required>
+        <label class="small" for="neL">Last name (optional)</label><input id="neL" name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" value="${esc(m.l || '')}">
         <label class="small" for="neK">Child's name <span class="muted">(optional, if your child travels with you)</span></label><input id="neK" name="kid" autocapitalize="words" maxlength="40" value="${esc(m.k || '')}">
         <p class="warn" data-name-err></p>
         <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-who-cancel>Cancel</button></div></form>`;
     }
     if (compact) return '';
-    const me = st.me ? `${st.me.f} ${st.me.l}` : '';
+    const me = st.me ? `${st.me.f} ${st.me.l || ''}`.trim() : '';
     return `<div class="card join done"><h2>📱 On this phone</h2>
       ${me ? `<div class="me-name">👤&nbsp; ${esc(me)}</div>` : '<div class="small">Your name is not saved yet.</div>'}
       ${st.me && st.me.k ? `<div class="kid-name">🧒&nbsp; ${esc(st.me.k)}</div>` : ''}
@@ -200,7 +200,7 @@
     errEl.textContent = '';
     let nm = f.first ? { f: cleanName(f.first.value), l: cleanName(f.last.value) } : null;
     if (nm && !window.ASK_NAMES && (!nm.f || !nm.l)) nm = null; // names switched off: the code is enough
-    if (nm && (!nm.f || !nm.l)) { errEl.textContent = 'Please enter your first and last name.'; return; }
+    if (nm && !nm.f) { errEl.textContent = 'Please enter your first name.'; return; }
     const wrong = (err) => {
       errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;
     };
@@ -247,7 +247,7 @@
     e.preventDefault();
     const nm = { f: cleanName(f.first.value), l: cleanName(f.last.value), k: String(f.kid.value || '').trim().replace(/\s+/g, ' ').slice(0, 40) };
     const err = f.querySelector('[data-name-err]');
-    if (!nm.f || !nm.l) { err.textContent = 'Please enter your first and last name.'; return; }
+    if (!nm.f) { err.textContent = 'Please enter your first name.'; return; }
     saveProfile(nm, true).then(() => { st.editingMine = false; changed(); Y.toast('Saved ✓'); })
       .catch((x) => { err.textContent = 'Could not save: ' + x.message; });
   });
@@ -350,12 +350,12 @@
     const onApp = {};
     Object.entries(st.claimsAll || {}).forEach(([uid, c]) => Object.keys(c || {}).forEach((pid) => {
       const pr = st.profiles[uid];
-      (onApp[pid] = onApp[pid] || []).push(pr ? `${pr.f} ${pr.l}${pr.k ? ' + ' + pr.k : ''}` : 'a phone');
+      (onApp[pid] = onApp[pid] || []).push(pr ? `${pr.f} ${pr.l || ''}`.trim() + (pr.k ? ' + ' + pr.k : '') : 'a phone');
     }));
     const covered = list.filter(([pid]) => onApp[pid]);
     const notYet = list.filter(([pid]) => !onApp[pid]).map(([, p]) => p.n);
     const unmatched = Object.entries(st.profiles || {}).filter(([uid]) => !Object.keys((st.claimsAll || {})[uid] || {}).length)
-      .map(([, pr]) => `${pr.f} ${pr.l}${pr.k ? ' + ' + pr.k : ''}`);
+      .map(([, pr]) => `${pr.f} ${pr.l || ''}`.trim() + (pr.k ? ' + ' + pr.k : ''));
     box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 ${covered.length} of ${list.length} on the app · ${Object.keys(st.profiles || {}).length} sign-ins</summary>
       ${notYet.length ? `<div class="small"><b>Not on the app yet (${notYet.length}):</b> ${notYet.map(esc).join(', ')}</div>` : '<div class="small">Everyone is on the app 🙏</div>'}
       ${unmatched.length ? `<div class="small"><b>Signed in, name not on the list (${unmatched.length}):</b> ${unmatched.map(esc).join(', ')}</div>` : ''}

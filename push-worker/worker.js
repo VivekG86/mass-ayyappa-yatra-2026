@@ -30,10 +30,15 @@ export default {
           return cors(text('Bad subscription', 400));
         }
         const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
-        const json = JSON.stringify(clean);
-        if (json.length > 1000) return cors(text('Subscription too large', 400));
-        await env.SUBS.put('sub:' + (await sha(sub.endpoint)), String(Date.now()), { metadata: clean });
-        return cors(text('ok'));
+        if (JSON.stringify(clean).length > 900) return cors(text('Subscription too large', 400));
+        // the phone's sign-in, checked with Firebase, so a coordinator can reach this phone's swamis by name
+        const uid = body.token ? await uidOf(env, String(body.token)) : null;
+        if (uid) clean.uid = uid;
+        const id = 'sub:' + (await sha(sub.endpoint));
+        const old = await env.SUBS.getWithMetadata(id);
+        if (!uid && old.metadata && old.metadata.uid) clean.uid = old.metadata.uid; // keep a link made earlier
+        if (!old.metadata || JSON.stringify(old.metadata) !== JSON.stringify(clean)) await env.SUBS.put(id, String(Date.now()), { metadata: clean });
+        return cors(json200({ ok: true, linked: !!uid }));
       }
       if (url.pathname === '/unsubscribe') {
         if (typeof body.endpoint === 'string') await env.SUBS.delete('sub:' + (await sha(body.endpoint)));
@@ -45,16 +50,29 @@ export default {
         return cors(json200(r));
       }
 
-      // ----- coordinators only -----
-      if (!env.ADMIN_KEY || !safeEqual(String(body.key || ''), env.ADMIN_KEY)) return cors(text('Wrong coordinator key', 403));
+      // ----- coordinators only: the ADMIN_KEY (bus phone) or the sign-in of a phone that entered the coordinator code -----
+      if (!(await isCoord(env, body))) return cors(text('Coordinators only', 403));
       if (url.pathname === '/count') {
         const subs = await listSubs(env);
         return cors(json200({ phones: subs.length }));
       }
-      if (url.pathname === '/send') {
+      if (url.pathname === '/reach') { // which sign-ins can get notifications (no addresses leave the worker)
+        const subs = await listSubs(env), uids = {};
+        subs.forEach((x) => { if (x.uid) uids[x.uid] = (uids[x.uid] || 0) + 1; });
+        return cors(json200({ phones: subs.length, uids }));
+      }
+      if (url.pathname === '/send') { // everyone, or only the phones of the given sign-ins
         const title = String(body.title || '🚌 Please return to the bus').slice(0, 80);
         const msg = String(body.body || 'The bus is about to leave. Please come back now 🙏').slice(0, 240);
-        const r = await sendAll(env, { title, body: msg, alarm: body.alarm !== false, tag: 'call-' + Date.now(), key: 'call-' + Date.now() }, 900);
+        const stamp = Date.now();
+        const payload = { kind: 'msg', title, body: msg, alarm: body.alarm !== false, tag: 'call-' + stamp, key: 'call-' + stamp, url: './' };
+        if (Array.isArray(body.uids)) {
+          const want = new Set(body.uids.map(String).slice(0, 200));
+          const subs = (await listSubs(env)).filter((x) => x.uid && want.has(x.uid));
+          const r = await sendBatch(env, subs.slice(0, 45), payload, 900);
+          return cors(json200({ ...r, phones: subs.length }));
+        }
+        const r = await sendAll(env, payload, 900);
         return cors(json200(r));
       }
       if (url.pathname === '/fanout') { // internal: one batch of a large send
@@ -253,6 +271,24 @@ async function vapid(endpoint, env) {
     { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc(head + '.' + claims)));
   return `vapid t=${head}.${claims}.${b64u(sig)}, k=${env.VAPID_PUBLIC}`;
+}
+
+// ---------- who is asking ----------
+async function uidOf(env, token) { // a Firebase sign-in token → its user id (null if not valid)
+  if (!/^[\w.-]{100,4000}$/.test(token)) return null;
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: token }) });
+  if (!r.ok) return null;
+  const u = ((await r.json()).users || [])[0];
+  return u && typeof u.localId === 'string' ? u.localId : null;
+}
+async function isCoord(env, body) {
+  if (env.ADMIN_KEY && safeEqual(String(body.key || ''), env.ADMIN_KEY)) return true;
+  const token = String(body.token || '');
+  if (!/^[\w.-]{100,4000}$/.test(token)) return false;
+  // the database itself decides: the phone sign-in lists, readable only by coordinators
+  const r = await fetch(`${env.FIREBASE_DB_URL.replace(/\/$/, '')}/trips/${env.TRIP_ID}/claims.json?shallow=true&auth=${token}`);
+  return r.ok;
 }
 
 // ---------- small helpers ----------

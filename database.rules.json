@@ -118,12 +118,12 @@
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
-            ".validate": "newData.hasChildren(['f', 'l', 'ts'])",
+            ".validate": "newData.hasChildren(['f', 'ts'])",
             "f": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
             },
             "l": {
-              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+              ".validate": "newData.isString() && newData.val().length <= 30"
             },
             "ts": {
               ".validate": "newData.isNumber()"

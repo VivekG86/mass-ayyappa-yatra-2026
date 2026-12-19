@@ -35,10 +35,10 @@
     <div class="card gate-card">
       <div class="gate-om">🕉️</div>
       <h2>Swamiye Saranam Ayyappa</h2>
-      <p class="small">Enter your name and the trip code from the yatra WhatsApp group to open the app.</p>
+      <p class="small">Enter your first name and the trip code from the yatra WhatsApp group to open the app.</p>
       <form class="join-form gate-form" data-join>
         <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name" required>
-        <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name" required>
+        <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name (optional)">
         <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
         <button class="btn primary" type="submit">Open</button>
       </form>
@@ -52,7 +52,7 @@
       <h3>Your name</h3>
       <p class="small">So the coordinators know who is using the app.</p>
       <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name" required>
-      <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name" required>
+      <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name (optional)">
       <p class="warn" id="nameErr"></p>
       <button class="btn primary" type="submit">Save</button>
     </form>
@@ -105,7 +105,7 @@
   </section>
   <section class="view page" id="view-notify" hidden>
     <div class="page-in">
-      <div class="card placeholder"><h2>🔔 Notifications</h2><p class="small">Coming soon: send notifications and set the timing for each stop.</p></div>
+      <div class="card nf-card" id="notifyBox"></div>
       <div class="bus-slot"></div>
     </div>
   </section>
@@ -208,5 +208,6 @@
   <script src="assets/crew.js"></script>
   <script src="assets/bustime.js"></script>
   <script src="assets/help.js"></script>
+  <script src="assets/notify.js"></script>
 </body>
 </html>

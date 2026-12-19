@@ -302,6 +302,10 @@
     const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, (c) => c.charCodeAt(0));
   };
+  // the phone's Firebase sign-in, so coordinators can send to this phone's swamis by name
+  Y.signInToken = () => (window.firebase && firebase.apps.length && firebase.auth().currentUser
+    ? firebase.auth().currentUser.getIdToken().catch(() => null) : Promise.resolve(null));
+  Y.pushApi = (path, body) => api(path, body);
   const api = (path, body) => fetch(PUSH.url.replace(/\/$/, '') + path, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   }).then((r) => { if (!r.ok) throw new Error('push service answered ' + r.status); return r; });
@@ -311,7 +315,7 @@
     if (!silent && (await Notification.requestPermission()) !== 'granted') { renderPush(); return; }
     const sub = (await reg.pushManager.getSubscription())
       || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(PUSH.publicKey) }));
-    await api('/subscribe', { sub: sub.toJSON() });
+    await api('/subscribe', { sub: sub.toJSON(), token: await Y.signInToken() });
     pushOn = true;
     localStorage.setItem('yatra-push', '1');
     renderPush();
@@ -330,7 +334,7 @@
     (pushOn ? unsubscribe() : subscribe(false)).catch((e) => { renderPush(); Y.toast('Could not change notifications: ' + e.message, 6000); });
   };
   if (pushCapable && PUSH.url && PUSH.publicKey && store.mode === 'live' && localStorage.getItem('yatra-push') === '1' && Notification.permission === 'granted') {
-    subscribe(true).catch(() => {}); // re-register each time the app opens, in case the phone renewed it
+    store.ready.then(() => subscribe(true)).catch(() => {}); // re-register each time the app opens, in case the phone renewed it
   }
 
   // ---------- install card ----------

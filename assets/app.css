@@ -601,3 +601,22 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 #infoCard { order: 3; }
 /* names switched off (ASK_NAMES = false): the start screen asks only the trip code */
 body.no-names .gate-form input[name="first"], body.no-names .gate-form input[name="last"] { display: none; }
+
+/* Notification tab (coordinators) */
+.nf-card h2 { margin-bottom: 8px; }
+.nf-to { margin-bottom: 10px; }
+.nf-sel { margin: 0 0 6px; }
+.nf-list { max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.nf-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.nf-row:last-child { border-bottom: 0; }
+.nf-row input { width: 20px; height: 20px; flex: none; accent-color: var(--saffron); }
+.nf-row .pn { flex: 1; }
+.nf-row .nf-st { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.nf-row.off { color: var(--muted); cursor: default; }
+.nf-sub { padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.nf-msg { margin-top: 14px; display: grid; gap: 10px; }
+.nf-msg textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
+.nf-alarm { display: flex; gap: 10px; align-items: flex-start; }
+.nf-alarm input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--saffron); }
+.nf-log .nf-l { padding: 4px 0; border-top: 1px solid var(--line); }
+.linklike { background: none; border: 0; padding: 0; color: var(--saffron); text-decoration: underline; font: inherit; cursor: pointer; }

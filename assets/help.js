@@ -27,7 +27,7 @@
   const mine = () => crew().mine.filter((p) => crew().people[p]);
   const myName = () => {
     const n = Y.crew.names(mine()), me = crew().me;
-    return n.length ? n.join(', ') : me ? `${me.f} ${me.l}` : crew().admin ? 'A coordinator' : 'A swami';
+    return n.length ? n.join(', ') : me ? `${me.f} ${me.l || ''}`.trim() : crew().admin ? 'A coordinator' : 'A swami';
   };
   const list = () => Object.entries(alerts || {}).filter(([, a]) => a && a.ts && Date.now() - a.ts < RECENT).sort((a, b) => b[1].ts - a[1].ts);
   const open = () => list().filter(([, a]) => !a.done);

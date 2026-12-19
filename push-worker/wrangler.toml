@@ -22,6 +22,6 @@ FIREBASE_DB_URL = "https://mass-yatra-default-rtdb.firebaseio.com"
 FIREBASE_API_KEY = "AIzaSyC8J8MFbb6Ug0YkWeCsu2-aKEkU0f4Kh3s"
 TRIP_ID = "mass2026"
 TZ = "America/New_York"
-VAPID_SUBJECT = "https://vivekg86.github.io/mass-ayyappa-yatra-2026/"
+VAPID_SUBJECT = "https://yatra.usmass.org/"
 VAPID_PUBLIC = "BJHIcnP_erk55ZpjUYXt81F1kC8X6dv1sh-FGkfI1D8YdArLeKnYmA9ffcJvIwRCO0P7-GhByd_vhdpHL102IZU"
 # secrets (not in this file): VAPID_PRIVATE_JWK, ADMIN_KEY — see make-keys.mjs — and JOIN_CODE (the swami trip code)

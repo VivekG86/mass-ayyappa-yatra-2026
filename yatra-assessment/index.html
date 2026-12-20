@@ -326,7 +326,7 @@ const P = [
   body: `<div class="cards">
     <div class="card"><h3>Reporting time</h3><ul><li><strong>Pooja sponsors:</strong> before 12 midnight on December 25.</li><li><strong>All other swamis:</strong> by 2:15 AM on December 26.</li></ul></div>
     <div class="card"><h3>Packing</h3><ul><li><strong>Backpack or shoulder bag:</strong> stays with you on the bus.</li><li><strong>Carry-on suitcase:</strong> goes under the bus. You can open it only at the hotel.</li><li>2 sets of Ayyappa dhoti and towel.</li><li>Extra clothes and a bath towel if you plan anga-pradakshinam.</li><li>Warm clothes if needed.</li><li>Travel blanket, neck pillow, toothbrush and toothpaste for the ride home.</li><li>Carry bags and ziplock bags for prasadam.</li></ul></div>
-    <div class="card"><h3>Footwear</h3><ul><li>Walk barefoot while carrying the Irumudi.</li><li>Socks are allowed for medical conditions and young children.</li><li>Pack closed shoes in a carry bag labelled with your name.</li><li>Drop the bag in the box in the garage.</li><li>Volunteers put it under the bus and return it at the first rest stop.</li></ul></div>
+    <div class="card"><h3>Footwear</h3><ul><li>With the Irumudi, always walk barefoot.</li><li>You need footwear only at the rest areas.</li><li>When you come to the Irumudi event, put your shoes in a cover bag labelled with your name and drop it in the designated area.</li><li>Volunteers put the bags under the bus. You get your shoes back at the first rest stop.</li><li>Socks are allowed for medical conditions and young children.</li></ul></div>
     <div class="card wide"><h3>Before leaving home</h3><ol class="seq">
       ${['Do your poojas and prayers.', 'Park the car facing the road.', 'Lock the doors. Family members who are coming get in first.', 'Leave through the main entrance.', 'Break the first coconut outside.', 'Get into the car. <b>Do not look back at the house.</b>', 'Keep the second coconut for your return.', 'In an apartment or shared space, clean up the broken coconut.'].map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('')}
     </ol></div>
@@ -342,14 +342,14 @@ const P = [
      ok: 'Swamis who are not sponsors arrive by 2:15 AM. Pooja sponsors come earlier, before midnight. Arriving on time lets us start and finish the Yatra on schedule.'},
     {q: 'Which bag stays with you on the bus?',
      o: ['The carry-on suitcase', 'Your shoe bag', 'Your backpack or shoulder bag', 'None. All bags go under the bus'], a: 2,
-     why: ['The suitcase goes under the bus and can only be opened at the hotel.', 'The labelled shoe bag goes in the garage box. Volunteers put it under the bus.', '', 'Your backpack or shoulder bag stays with you for the whole journey.'],
+     why: ['The suitcase goes under the bus and can only be opened at the hotel.', 'The labelled shoe bag is dropped in the designated area. Volunteers put it under the bus.', '', 'Your backpack or shoulder bag stays with you for the whole journey.'],
      rule: 'Your backpack or shoulder bag stays with you. Your suitcase goes under the bus until the hotel.',
      ok: 'Your backpack stays with you. Pack what you need during the journey in it, such as medicines and a warm layer, and your blanket and neck pillow for the ride home. The suitcase opens only at the hotel.'},
-    {q: 'What should you do about footwear?',
-     o: ['Wear chappals while carrying the Irumudi', 'Leave your shoes at home, because they are never needed', 'Walk barefoot with the Irumudi, and drop closed shoes in a labelled bag in the garage box', 'Carry your shoes in your hand during the Yatra'], a: 2,
-     why: ['With the Irumudi we walk barefoot. Socks are allowed only for medical conditions or young children.', 'Some rest areas do not allow bare feet or chappals, so you need closed shoes.', '', 'Your hands must be free for the Irumudi. Your shoes travel under the bus instead.'],
-     rule: 'Walk barefoot with the Irumudi. Pack closed shoes in a bag labelled with your name and drop it in the garage box.',
-     ok: 'We walk barefoot with the Irumudi. Your labelled shoe bag goes in the garage box, volunteers put it under the bus, and you get it back at the first rest stop. Socks are allowed for medical conditions and young children.'},
+    {q: 'When do you need footwear during the Yatra?',
+     o: ['Whenever you are carrying the Irumudi', 'Never, so leave your shoes at home', 'Only at the rest areas. With the Irumudi, always walk barefoot', 'Only on the bus, so keep your shoes with you'], a: 2,
+     why: ['With the Irumudi we always walk barefoot. Socks are allowed only for medical conditions or young children.', 'You do need shoes at the rest areas, so bring them in a labelled cover bag.', '', 'Your shoes do not stay with you. The labelled bag is dropped in the designated area and travels under the bus.'],
+     rule: 'With the Irumudi, always walk barefoot. Footwear is needed only at the rest areas.',
+     ok: 'With the Irumudi we always walk barefoot. When you come to the Irumudi event, drop your shoes in a cover bag labelled with your name in the designated area. You get them back at the first rest stop, where you need them.'},
     {q: 'You are carrying your Irumudi and feel tired. What should you do?',
      o: ['Put it on the ground for a moment', 'Hand it to a friend to hold', 'Place it on the bus seat', 'Keep it on your head or shoulder, unless Guruswamy tells you otherwise'], a: 3,
      why: ['The Irumudi must never be put on the ground.', 'Never hand your Irumudi to anyone except Guruswamy.', 'Do not put it down anywhere unless Guruswamy tells you to. It travels under the bus, placed there by Guruswamy.', ''],
@@ -370,26 +370,31 @@ const P = [
 {
   id: 'dec27', short: 'Dec 27', mins: 2, art: 'temple', img: 'img/day3.webp', alt: 'Swamis with the Irumudi climbing the steps to the lit SSVT temple in the evening',
   date: 'Day 3 · Sunday, December 27, 2026', title: 'Ayyappa darshan at SSVT temple',
-  intro: 'Today is the main darshan day. We start together at the hotel and follow Guruswamy at the temple.',
+  intro: 'Today is the main darshan day. We start together at the hotel, visit the Murugan temple, and then go to SSVT temple.',
   body: `<div class="card wide"><ol class="seq">
-    ${['All swamis gather in the hotel meeting area for Sarana Gosham.', 'The group leaves the hotel for SSVT temple.', 'At the temple, Guruswamy explains what to do with the Irumudi.', 'Follow Guruswamy\u2019s instructions.'].map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('')}
+    ${['All swamis gather in the hotel meeting area for Sarana Gosham.', 'The group leaves the hotel for the Murugan temple.', 'From the Murugan temple, we take the Irumudi to SSVT temple, where we perform all the rituals to Ayyappa.', 'Guruswamy will tell you what to do with the Irumudi whenever it is needed.', 'Follow Guruswamy\u2019s instructions.'].map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('')}
   </ol></div>`,
   qs: [
     {q: 'Where does the group gather before leaving for the temple?',
      o: ['At the temple entrance', 'In the hotel meeting area', 'In your hotel room', 'On the bus'], a: 1,
-     why: ['We go to the temple together, after gathering at the hotel.', '', 'We gather as a group, not in separate rooms.', 'We board the bus only after Sarana Gosham in the meeting area.'],
+     why: ['We go to the temples together, after gathering at the hotel.', '', 'We gather as a group, not in separate rooms.', 'We board the bus only after Sarana Gosham in the meeting area.'],
      rule: 'All swamis gather in the hotel meeting area for Sarana Gosham.',
      ok: 'We all gather in the hotel meeting area and chant Sarana Gosham together before leaving.'},
-    {q: 'What happens right after Sarana Gosham?',
-     o: ['Free time to rest', 'Shopping for prasadam', 'Breakfast at a restaurant', 'The group leaves the hotel for SSVT temple'], a: 3,
-     why: ['There is no free time at this point. The group leaves together.', 'Prasadam is collected at the temples, not before.', 'The plan is to leave for the temple directly.', ''],
-     rule: 'After Sarana Gosham, the group leaves the hotel for SSVT temple.',
-     ok: 'Right after Sarana Gosham, we all leave the hotel together for SSVT temple. Be ready on time so the group is not delayed.'},
-    {q: 'Who tells you what to do with the Irumudi at the temple?',
+    {q: 'Where does the group go after Sarana Gosham?',
+     o: ['Free time to rest at the hotel', 'Straight to SSVT temple', 'Breakfast at a restaurant', 'First to the Murugan temple, then to SSVT temple'], a: 3,
+     why: ['There is no free time at this point. The group leaves together.', 'We do not go straight to SSVT temple. The group visits the Murugan temple first.', 'The plan is to leave for the temples directly.', ''],
+     rule: 'After Sarana Gosham, the group leaves the hotel for the Murugan temple, and then goes to SSVT temple.',
+     ok: 'Right after Sarana Gosham, we all leave the hotel together for the Murugan temple, and from there go to SSVT temple. Be ready on time so the group is not delayed.'},
+    {q: 'Who tells you what to do with the Irumudi?',
      o: ['Guruswamy', 'Temple staff', 'Any senior swami', 'You decide yourself'], a: 0,
      why: ['', 'For the Irumudi, follow Guruswamy, not temple staff.', 'Only Guruswamy gives Irumudi instructions.', 'Do not act on your own. Wait for Guruswamy.'],
-     rule: 'At the temple, Guruswamy explains what to do with the Irumudi. Follow those instructions.',
-     ok: 'Guruswamy explains what to do with the Irumudi at the temple. Listen carefully and follow those instructions.'}
+     rule: 'Guruswamy tells you what to do with the Irumudi whenever it is needed. Follow those instructions.',
+     ok: 'Guruswamy tells you what to do with the Irumudi whenever it is needed. Listen carefully and follow those instructions.'},
+    {q: 'Where do we take the Irumudi to perform all the rituals to Ayyappa?',
+     o: ['The Murugan temple', 'Back at the hotel', 'SSVT temple', 'At home after the Yatra'], a: 2,
+     why: ['We visit the Murugan temple on the way, but the Irumudi rituals to Ayyappa are at SSVT temple.', 'The hotel is where we gather for Sarana Gosham. The rituals are at SSVT temple.', '', 'The rituals are done during the Yatra, at SSVT temple.'],
+     rule: 'We take the Irumudi to SSVT temple, where we perform all the rituals to Ayyappa.',
+     ok: 'We take the Irumudi to SSVT temple, where we perform all the rituals to Ayyappa. The Murugan temple is a visit on the way.'}
   ]
 },
 {
@@ -398,8 +403,8 @@ const P = [
   intro: 'The Yatra ends with the return journey, mala removal, and a few simple steps at home.',
   body: `<div class="cards">
     <div class="card"><h3>At the Irumudi place</h3><ol><li>The bus returns to the place where we took the Irumudi.</li><li>Guruswamy does a short pooja and neivedyam.</li><li>Guruswamy removes your mala.</li></ol></div>
-    <div class="card"><h3>When you reach home</h3><ol><li>Stay outside. Do not go in yet.</li><li>A family member or friend brings the second coconut and breaks it outside.</li><li>If nobody is home, break the coconut you carried.</li><li>If possible, ask someone to show aarthi.</li><li>Then go inside.</li></ol></div>
-    <div class="card"><h3>After you go inside</h3><ol><li>Take a bath.</li><li>Make a sweet with the rice you brought back.</li><li>Offer it as neivedyam to Ayyappa.</li><li>Lay the Ayyappa photo down flat to show the Yatra is complete.</li><li>Pack your mala and items safely for next year.</li></ol></div>
+    <div class="card"><h3>When you reach home</h3><ol><li>Stay outside. Do not go in yet.</li><li>A family member or friend brings the second coconut and gives it to you.</li><li>You break the coconut outside.</li><li>If nobody is home, break the coconut you carried.</li><li>If possible, ask someone to show aarthi.</li><li>Then go inside.</li></ol></div>
+    <div class="card"><h3>After you go inside</h3><ol><li>Take a bath.</li><li>Make a sweet with the rice you brought back.</li><li>Offer it as neivedyam to Ayyappa.</li><li><b>Optional:</b> to show the Yatra is complete, you may lay the Ayyappa photo down flat or move it a little. If your family always keeps Ayyappa at home for daily prayer, simply continue as you always do.</li><li>Pack your mala and items safely for next year.</li></ol></div>
   </div>`,
   qs: [
     {q: 'What happens when the bus returns to the Irumudi place?',
@@ -408,20 +413,20 @@ const P = [
      rule: 'At the Irumudi place, Guruswamy does a short pooja and neivedyam, then removes the mala.',
      ok: 'Guruswamy does a short pooja and neivedyam at the Irumudi place, then removes each swami\u2019s mala. Only then do you go home.'},
     {q: 'You reach home. What do you do first?',
-     o: ['Stay outside while a family member or friend breaks the second coconut', 'Go straight inside and rest', 'Break the coconut inside the house', 'Take a bath, then break the coconut'], a: 0,
-     why: ['', 'Do not go in yet. The coconut is broken outside first.', 'The coconut is broken outside, before you enter.', 'The bath comes after you enter. The coconut is broken first, outside.'],
-     rule: 'Stay outside. A family member or friend breaks the second coconut outside, then you go in.',
-     ok: 'Stay outside while the second coconut is broken. This tells Karuppu Swami you are back. If nobody is home, break the coconut you carried. If possible, ask someone to show aarthi before you enter.'},
+     o: ['Stay outside. A family member or friend gives you the second coconut, and you break it', 'Go straight inside and rest', 'Stay outside while a family member breaks the coconut for you', 'Take a bath, then break the coconut'], a: 0,
+     why: ['', 'Do not go in yet. The coconut is broken outside first.', 'The family member or friend only gives you the coconut. You break it yourself.', 'The bath comes after you enter. The coconut is broken first, outside.'],
+     rule: 'Stay outside. A family member or friend gives you the second coconut, and you break it outside. Then go in.',
+     ok: 'Stay outside. A family member or friend gives you the second coconut, and you break it yourself, outside. This tells Karuppu Swami you are back. If nobody is home, break the coconut you carried. If possible, ask someone to show aarthi before you enter.'},
     {q: 'What do you do with the rice you brought back from the Yatra?',
      o: ['Store it for next year', 'Make a sweet and offer it as neivedyam to Ayyappa', 'Give it to the temple', 'Cook it for the next day\u2019s meal'], a: 1,
      why: ['The rice is used now, not kept for next year.', '', 'The rice is used at home for neivedyam.', 'The rice is used for a sweet offered to Ayyappa first.'],
      rule: 'After your bath, make a sweet with the rice and offer it as neivedyam to Ayyappa.',
      ok: 'After you go inside and take a bath, make a sweet with the rice and offer it as neivedyam to Ayyappa.'},
-    {q: 'How do you show at home that the Yatra is complete?',
-     o: ['Light a lamp all night', 'Wear the mala for one more day', 'Hang the Irumudi cloth at the door', 'Lay the Ayyappa photo down flat'], a: 3,
-     why: ['Lighting a lamp is good, but it is not the sign of completion.', 'The mala is already removed by Guruswamy.', 'This is not part of the instructions.', ''],
-     rule: 'Lay the Ayyappa photo down flat to show the Yatra is complete.',
-     ok: 'Laying the Ayyappa photo down flat shows the Yatra is complete. Then pack your mala and other items safely for next year.'}
+    {q: 'What do you do with the Ayyappa photo at home after the Yatra?',
+     o: ['You must lay it down flat, or the Yatra is not complete', 'Remove it from your home', 'It is optional: lay it flat or move it a little. If your family always keeps Ayyappa at home, continue as you always do', 'Cover it with the Irumudi cloth'], a: 2,
+     why: ['This step is optional. You may lay it flat or move it a little, but you do not have to.', 'Do not remove it. If your family always keeps Ayyappa at home for daily prayer, simply continue as you always do.', '', 'This is not part of the instructions.'],
+     rule: 'Laying the Ayyappa photo flat or moving it a little is optional. If your family always keeps Ayyappa at home for daily prayer, simply continue as you always do.',
+     ok: 'This step is optional. You may lay the Ayyappa photo down flat or move it a little to show the Yatra is complete. If your family always keeps Ayyappa at home for daily prayer, simply continue as you always do. Then pack your mala and other items safely for next year.'}
   ]
 },
 {

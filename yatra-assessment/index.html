@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayyappa Yatra orientation</title>
+<meta name="claude:search" content="A short interactive orientation for the Ayyappa Yatra, December 25 to 28, 2026. Participants read each day's instructions in six short pages, answer multiple-choice questions with instant feedback and unlimited retries, and finish with an acknowledgement. Saffron and gold devotional design with a welcome banner, a picture for each day of the Yatra, a devotional finish picture, Ayyappa-inspired illustrations and gentle lamp animations. Works like a guided training module or quiz-based course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf2,#140a04);
+--ink:light-dark(#2a1206,#f8ebdc);
+--mut:light-dark(#6d4a33,#cfb49c);
+--hero:light-dark(#e8730c,#3f1805);
+--hink:light-dark(#2a1206,#fbe9d4);
+--gold:#f4b928;
+--card:light-dark(#ffffff,#22130a);
+--line:light-dark(#f0dcc4,#452813);
+--soft:light-dark(#fdeedb,#2c180b);
+--ok:light-dark(#17703f,#6fd89c);
+--okb:light-dark(#e6f5ec,#12301f);
+--bad:light-dark(#a8261c,#ff9b8f);
+--badb:light-dark(#fdecea,#3a1512);
+--btn:light-dark(#2a1206,#f4b928);
+--btnink:light-dark(#fff7ea,#1a0c04);
+--indigo:#2b2350;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 Mukta,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Yatra One",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(28px,4.5vw,40px)}
+h3{font-size:19px;margin:0 0 6px;line-height:1.3}
+p{margin:0 0 12px}
+ul,ol{margin:0;padding-left:20px}
+li{margin:3px 0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+
+/* top bar */
+header{background:var(--hero);color:var(--hink);padding:10px max(5vw,16px) 0}
+.top{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-family:"Yatra One",Georgia,serif;font-size:19px}
+.time{font-size:14px;opacity:.85}
+.steps{max-width:1100px;margin:10px auto 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding-bottom:12px}
+.steps button{background:none;border:0;padding:0;color:inherit;text-align:left;font-size:13px;line-height:1.25;min-height:44px;display:flex;flex-direction:column;gap:5px}
+.steps button i{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--hink) 22%,transparent)}
+.steps button.done i{background:var(--hink)}
+.steps button.cur i{background:var(--gold);box-shadow:0 0 0 1px var(--hink)}
+.steps button:disabled{cursor:default;opacity:.6}
+.steps span{display:block}
+@media(max-width:560px){.steps span{display:none}.steps button{min-height:24px}}
+
+/* hero */
+.hero{background:var(--hero);color:var(--hink)}
+.hgrid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center}
+.hero .date{font-size:15px;font-weight:700;margin-bottom:8px}
+.hero p.lead{font-size:18px;max-width:34em;margin-top:14px}
+.art svg{width:100%;height:auto;display:block;max-height:360px}
+.hgrid.wel{grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr)}
+.fin{position:relative;max-width:400px;margin:0 auto}
+.fin .sparks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;max-height:none}
+.photo{width:100%;height:auto;display:block;border-radius:16px;box-shadow:0 10px 30px rgba(42,18,6,.35);border:3px solid var(--gold)}
+.days img{width:100%;height:auto;display:block;border-radius:10px;aspect-ratio:834/468;object-fit:cover}
+.days li.pic{flex-direction:column;align-items:stretch;padding:10px}
+.days li.pic .row{display:flex;gap:12px;align-items:center}
+.chant{font-family:"Yatra One",Georgia,serif;font-size:clamp(20px,3vw,26px);color:var(--hink);margin-bottom:6px}
+@media(max-width:720px){.hgrid,.hgrid.wel{grid-template-columns:1fr}.art svg{max-height:250px}.hgrid .art{order:-1}}
+
+.remind{display:flex;gap:14px;align-items:flex-start;background:var(--ink);color:var(--bg);border-radius:14px;padding:16px 18px;margin-top:18px;max-width:36em}
+.remind b{display:block;font-size:18px}
+.remind svg{flex:none;width:34px;height:34px}
+
+/* content */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card.wide{grid-column:1/-1}
+.sec-title{font-family:"Yatra One",Georgia,serif;font-size:24px;margin:0 0 14px}
+.seq{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.seq li{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px;margin:0}
+.seq .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--hero);color:var(--hink);display:grid;place-items:center;font-weight:700}
+.seq b{color:var(--bad)}
+.days{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:4px}
+.days li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0;display:flex;gap:12px;align-items:center}
+.days .d{flex:none;width:58px;height:58px;border-radius:12px;background:var(--hero);color:var(--hink);display:grid;place-items:center;text-align:center;line-height:1;font-weight:700}
+.days .d small{display:block;font-size:13px;font-weight:500}
+.days .d big{font-size:24px;font-family:"Yatra One",Georgia,serif}
+
+/* quiz */
+.quiz{background:var(--soft)}
+.qhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.qcount{font-weight:700;color:var(--mut)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.q.solved{border-color:var(--ok)}
+.q .qt{font-weight:700;font-size:18px;margin-bottom:10px;display:flex;gap:10px}
+.q .qt .qn{flex:none;color:var(--mut)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;min-height:48px;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;line-height:1.4}
+.opt:hover:not(:disabled){border-color:var(--hero)}
+.opt .l{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:700;opacity:.75}
+.opt.wrong{border-color:var(--bad);background:var(--badb)}
+.opt.right{border-color:var(--ok);background:var(--okb)}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.right){opacity:.55}
+.fb{margin-top:12px;border-radius:10px;padding:12px 14px;font-size:16px}
+.fb.ok{background:var(--okb);color:var(--ink);border-left:5px solid var(--ok)}
+.fb.no{background:var(--badb);color:var(--ink);border-left:5px solid var(--bad)}
+.fb strong{display:block;margin-bottom:4px}
+.fb.ok strong{color:var(--ok)}.fb.no strong{color:var(--bad)}
+
+/* nav */
+nav.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{min-height:48px;border-radius:999px;border:0;padding:10px 24px;font-weight:700;font-size:17px;background:var(--btn);color:var(--btnink)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.big{font-size:19px;padding:14px 32px;background:var(--ink);color:var(--bg)}
+.hint{color:var(--mut);font-size:15px}
+
+/* completion */
+.ack{max-width:640px}
+.ack label.chk{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;margin:12px 0}
+.ack input[type=checkbox]{width:24px;height:24px;flex:none;margin-top:2px;accent-color:var(--hero)}
+.ack input[type=text]{width:100%;font:inherit;font-size:17px;min-height:48px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.done-list{list-style:none;padding:0;display:grid;gap:6px;margin:6px 0 4px}
+.done-list li{display:flex;gap:10px;align-items:center;margin:0}
+.done-list svg{flex:none}
+.cert{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:20px;text-align:center;margin-top:16px}
+.cert .nm{font-family:"Yatra One",Georgia,serif;font-size:28px;margin:4px 0}
+.status{font-size:15px;color:var(--mut);margin-top:8px}
+
+/* animation */
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:fl 1.6s ease-in-out infinite alternate}
+.glow{animation:gl 3.5s ease-in-out infinite alternate}
+.sway{transform-box:fill-box;transform-origin:50% 0;animation:sw 4s ease-in-out infinite alternate}
+.bob{animation:bb 2.4s ease-in-out infinite alternate}
+.rise{animation:up .7s ease-out both}
+.rise2{animation:up .7s .15s ease-out both}
+.spark{animation:sp 5s linear infinite;opacity:0}
+@keyframes fl{0%{transform:scale(1,1) rotate(-2deg)}100%{transform:scale(.92,1.12) rotate(2deg)}}
+@keyframes gl{0%{opacity:.55}100%{opacity:1}}
+@keyframes sw{0%{transform:rotate(-3deg)}100%{transform:rotate(3deg)}}
+@keyframes bb{0%{transform:translateY(0)}100%{transform:translateY(-4px)}}
+@keyframes up{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+@keyframes sp{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-160px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.spark{opacity:.8}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div class="brand">Swamiye Saranam Ayyappa</div><div class="time" id="time"></div></div>
+  <div class="steps" id="steps" aria-label="Progress"></div>
+</header>
+<main id="app"><div class="band"><p>Loading the Yatra orientation…</p></div></main>
+
+<script>
+{
+/* ---------- illustrations (original, hand-drawn SVG) ---------- */
+const lamp = (x, y, s = 1) => `
+<g transform="translate(${x} ${y}) scale(${s})">
+  <circle cx="0" cy="-62" r="34" fill="url(#lg)" class="glow"/>
+  <path d="M-22 0h44l-8-10h-28z" fill="#b8860b"/>
+  <rect x="-4" y="-40" width="8" height="30" fill="#d4a017"/>
+  <path d="M-20 -42q20 14 40 0l-4 -6h-32z" fill="#e0b030"/>
+  <path d="M-20 -42q20 14 40 0" fill="none" stroke="#fff2b0" stroke-width="1.5"/>
+  <path class="flame" d="M0 -74c7 9 9 16 0 24c-9 -8 -7 -15 0 -24z" fill="#ffb21f"/>
+  <path class="flame" d="M0 -66c3 5 4 9 0 13c-4 -4 -3 -8 0 -13z" fill="#fff3c4"/>
+</g>`;
+const defs = `<defs>
+  <radialGradient id="lg"><stop offset="0" stop-color="#ffd76a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="halo"><stop offset="0" stop-color="#fff1b8"/><stop offset=".55" stop-color="#ffd15a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd15a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2d07" stop-opacity=".35"/><stop offset="1" stop-color="#7a2d07" stop-opacity=".1"/></linearGradient>
+  <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1a04" stop-opacity=".55"/><stop offset="1" stop-color="#4a1a04" stop-opacity=".3"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98b0e"/></linearGradient>
+</defs>`;
+const hills = `
+  <path d="M0 250 Q70 170 140 215 T290 190 T400 230 V340 H0Z" fill="url(#hill1)"/>
+  <path d="M0 285 Q90 235 180 270 T400 262 V340 H0Z" fill="url(#hill2)"/>`;
+const steps18 = (cx, y) => Array.from({length: 6}, (_, i) => {
+  const w = 150 - i * 16, h = 8;
+  return `<rect x="${cx - w / 2}" y="${y - i * h}" width="${w}" height="${h}" fill="#c98b0e"/><rect x="${cx - w / 2}" y="${y - i * h}" width="${w}" height="2" fill="#ffe08a"/>`;
+}).join('');
+
+const ayyappa = (cx, cy) => `
+<g transform="translate(${cx - 200} ${cy - 150})">
+  <circle cx="200" cy="120" r="92" fill="url(#halo)" class="glow"/>
+  <circle cx="200" cy="112" r="58" fill="none" stroke="url(#gold)" stroke-width="4"/>
+  ${Array.from({length: 16}, (_, i) => {
+    const a = i / 16 * Math.PI * 2, r1 = 64, r2 = 76;
+    return `<line x1="${200 + r1 * Math.cos(a)}" y1="${112 + r1 * Math.sin(a)}" x2="${200 + r2 * Math.cos(a)}" y2="${112 + r2 * Math.sin(a)}" stroke="#ffd15a" stroke-width="3" stroke-linecap="round"/>`;
+  }).join('')}
+  <ellipse cx="200" cy="244" rx="70" ry="9" fill="#000" opacity=".18"/>
+  <path d="M176 136 Q200 128 224 136 L236 196 Q200 206 164 196Z" fill="var(--indigo)"/>
+  <path d="M176 136 Q200 128 224 136" fill="none" stroke="#5a4c96" stroke-width="2"/>
+  <path d="M178 140 Q200 182 222 140" fill="none" stroke="#f08a1c" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 8"/>
+  <path d="M182 140 Q200 170 218 140" fill="none" stroke="#ffd15a" stroke-width="3"/>
+  <path d="M178 142 L156 182 L180 170" fill="none" stroke="var(--indigo)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="183" cy="168" r="6" fill="var(--indigo)"/><circle cx="185" cy="166" r="3" fill="none" stroke="#ffd15a" stroke-width="1.5"/>
+  <path d="M222 142 L242 184 L236 210" fill="none" stroke="var(--indigo)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M146 240 Q152 190 196 206 Q200 210 204 206 Q248 190 254 240Z" fill="#fbe7c2" stroke="#7a2d07" stroke-width="2"/>
+  <path d="M200 208 V240" stroke="#d9b98a" stroke-width="2"/>
+  <path d="M150 238 H250" stroke="#c98b0e" stroke-width="4"/>
+  <path d="M148 226 Q200 246 252 226" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+  <rect x="192" y="118" width="16" height="14" fill="var(--indigo)"/>
+  <circle cx="200" cy="106" r="22" fill="var(--indigo)"/>
+  <path d="M199 96v8" stroke="#ffd15a" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M178 94 L184 74 L192 84 L200 58 L208 84 L216 74 L222 94Z" fill="url(#gold)"/>
+  <path d="M176 94h48" stroke="#c98b0e" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="200" cy="70" r="3" fill="#e03a2a"/>
+</g>`;
+
+const art = {
+  hero: () => `<svg viewBox="0 0 400 340" role="img" aria-label="Lord Ayyappa seated in meditation with a golden halo, flanked by two oil lamps above the eighteen holy steps">${defs}${hills}${steps18(200, 322)}${ayyappa(200, 140)}${lamp(62, 318, 1)}${lamp(338, 318, 1)}</svg>`,
+  prep: () => `<svg viewBox="0 0 400 340" role="img" aria-label="Preparation items: a brass plate with coconuts, a pot of Panchamirtham and a marigold garland">${defs}
+    <circle cx="200" cy="150" r="140" fill="url(#halo)" opacity=".5" class="glow"/>
+    <g class="sway">${Array.from({length: 15}, (_, i) => { const x = 40 + i * 23, y = 30 + Math.sin(i / 14 * Math.PI) * 50; return `<circle cx="${x}" cy="${y}" r="10" fill="${i % 2 ? '#ffc21a' : '#f07a12'}"/>`; }).join('')}</g>
+    <path d="M60 300 Q200 230 360 300 Q200 330 60 300Z" fill="#2f7d32"/>
+    <path d="M70 298 Q200 246 350 298" fill="none" stroke="#5fae4d" stroke-width="3"/>
+    <ellipse cx="160" cy="280" rx="95" ry="22" fill="#b8860b"/><ellipse cx="160" cy="274" rx="95" ry="20" fill="url(#gold)"/>
+    ${[[115, 250], [160, 244], [205, 252], [138, 222], [184, 222]].map(([x, y]) => `<g><circle cx="${x}" cy="${y}" r="23" fill="#6b3a1a"/><path d="M${x - 15} ${y - 10} q15 -12 30 0" fill="none" stroke="#a8683a" stroke-width="4"/><circle cx="${x - 5}" cy="${y - 4}" r="2.5" fill="#2a1206"/><circle cx="${x + 5}" cy="${y - 4}" r="2.5" fill="#2a1206"/><circle cx="${x}" cy="${y + 4}" r="2.5" fill="#2a1206"/></g>`).join('')}
+    <path d="M262 290 Q250 240 272 214 H322 Q344 240 332 290Z" fill="#c9692a"/>
+    <path d="M266 230 H328" stroke="#ffd15a" stroke-width="5"/>
+    <ellipse cx="297" cy="214" rx="28" ry="7" fill="#7a2d07"/><ellipse cx="297" cy="212" rx="22" ry="4" fill="#f2c38a"/>
+    <path d="M306 212 L330 170" stroke="#d4a017" stroke-width="5" stroke-linecap="round"/>
+    ${lamp(352, 300, .7)}
+  </svg>`,
+  irumudi: () => `<svg viewBox="0 0 400 340" role="img" aria-label="A swami in black dress walking barefoot with the Irumudi bundle on his head">${defs}${hills}
+    <path d="M40 322 H360" stroke="#000" stroke-opacity=".18" stroke-width="3" stroke-dasharray="10 12"/>
+    ${[90, 130, 270, 310].map((x, i) => `<ellipse cx="${x}" cy="${314 + (i % 2) * 6}" rx="7" ry="4" fill="#000" opacity=".15"/>`).join('')}
+    <g class="bob">
+      <circle cx="200" cy="110" r="120" fill="url(#halo)" opacity=".55" class="glow"/>
+      <ellipse cx="200" cy="318" rx="46" ry="7" fill="#000" opacity=".2"/>
+      <path d="M200 58 C160 58 150 80 168 88 H232 C250 80 240 58 200 58Z" fill="#1d1a2e"/>
+      <path d="M196 58 C182 40 160 52 168 74" fill="#1d1a2e"/><path d="M204 58 C218 40 240 52 232 74" fill="#1d1a2e"/>
+      <path d="M192 60 h16 v12 h-16z" fill="#e8730c"/>
+      <path d="M170 86 H230" stroke="#ffd15a" stroke-width="3"/>
+      <circle cx="200" cy="108" r="20" fill="#8a4a2a"/>
+      <path d="M199 98v7" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M194 104h11" stroke="#e8730c" stroke-width="2"/>
+      <path d="M176 92 L168 130" stroke="#8a4a2a" stroke-width="11" stroke-linecap="round"/><path d="M224 92 L232 130" stroke="#8a4a2a" stroke-width="11" stroke-linecap="round"/>
+      <path d="M172 132 Q200 122 228 132 L236 210 H164Z" fill="#1d1a2e"/>
+      <path d="M182 134 Q200 168 218 134" fill="none" stroke="#c98b0e" stroke-width="3" stroke-dasharray="2 4"/>
+      <path d="M164 208 H236 L230 304 H210 L200 240 L190 304 H170Z" fill="#232036"/>
+      <path d="M170 304 h20 v8 h-24z M210 304 h20 l4 8 h-24z" fill="#8a4a2a"/>
+    </g>
+  </svg>`,
+  temple: () => `<svg viewBox="0 0 400 340" role="img" aria-label="A Kerala-style temple with a golden flagpole, eighteen steps and glowing lamps">${defs}
+    ${[[40, 40], [90, 70], [330, 30], [360, 90], [300, 60], [60, 110]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 2 : 3}" fill="#ffe7a0" class="glow"/>`).join('')}
+    ${hills}
+    <circle cx="200" cy="150" r="130" fill="url(#halo)" opacity=".7" class="glow"/>
+    <path d="M110 150 L200 90 L290 150Z" fill="#7a2d07"/><path d="M118 150 L200 96 L282 150" fill="none" stroke="#ffd15a" stroke-width="3"/>
+    <path d="M140 108 L200 66 L260 108Z" fill="#8f3a0c"/><path d="M146 108 L200 72 L254 108" fill="none" stroke="#ffd15a" stroke-width="3"/>
+    <path d="M196 66 L200 44 L204 66Z" fill="url(#gold)"/>
+    <rect x="130" y="150" width="140" height="80" fill="#f4e2c4"/><rect x="130" y="150" width="140" height="8" fill="#c98b0e"/>
+    <path d="M182 230 V184 Q200 166 218 184 V230Z" fill="#2a1206"/>
+    <circle cx="200" cy="200" r="10" fill="url(#lg)" class="glow"/>
+    ${steps18(200, 274)}
+    <rect x="304" y="96" width="7" height="178" fill="url(#gold)"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="300" y="${110 + i * 26}" width="15" height="4" fill="#ffe08a"/>`).join('')}
+    <path d="M311 98 l24 8 l-24 8z" fill="#e8730c" class="sway"/>
+    ${lamp(80, 300, .9)}${lamp(120, 312, .7)}
+  </svg>`,
+  home: () => `<svg viewBox="0 0 400 340" role="img" aria-label="A home with its door open, a lit lamp at the entrance and a broken coconut on the doorstep">${defs}
+    <circle cx="200" cy="170" r="150" fill="url(#halo)" opacity=".55" class="glow"/>
+    <path d="M90 150 L200 70 L310 150Z" fill="#7a2d07"/><path d="M96 150 L200 76 L304 150" fill="none" stroke="#ffd15a" stroke-width="3"/>
+    <rect x="108" y="150" width="184" height="130" fill="#f4e2c4"/>
+    <rect x="176" y="190" width="48" height="90" fill="#2a1206"/>
+    <path d="M176 190 h48" stroke="#c98b0e" stroke-width="6"/>
+    <g class="sway"><path d="M150 152 Q200 176 250 152" fill="none" stroke="#2f7d32" stroke-width="4"/>${[160, 175, 190, 205, 220, 235].map(x => `<path d="M${x} ${158 + Math.sin((x - 150) / 100 * Math.PI) * 10} l4 12 l4 -12z" fill="#4c9a3a"/>`).join('')}</g>
+    <rect x="128" y="200" width="30" height="30" fill="#c98b0e" opacity=".5"/><rect x="242" y="200" width="30" height="30" fill="#c98b0e" opacity=".5"/>
+    <rect x="80" y="280" width="240" height="14" fill="#b8a080"/>
+    <g transform="translate(150 300)"><path d="M-18 0 a18 16 0 0 1 36 0z" fill="#6b3a1a"/><path d="M-14 0 a14 11 0 0 1 28 0z" fill="#fff6e6"/></g>
+    <g transform="translate(196 304) rotate(20)"><path d="M-18 0 a18 16 0 0 1 36 0z" fill="#6b3a1a"/><path d="M-14 0 a14 11 0 0 1 28 0z" fill="#fff6e6"/></g>
+    ${lamp(262, 318, .8)}
+  </svg>`,
+  finale: () => `<svg viewBox="0 0 400 340" role="img" aria-label="Lord Ayyappa seated with a golden halo, surrounded by rising golden sparks">${defs}${hills}${steps18(200, 322)}${ayyappa(200, 140)}${lamp(62, 318, 1)}${lamp(338, 318, 1)}
+    ${Array.from({length: 18}, (_, i) => `<circle class="spark" cx="${40 + (i * 53) % 330}" cy="${230 + (i * 37) % 90}" r="${2 + i % 3}" fill="#ffd76a" style="animation-delay:${(i * .31).toFixed(2)}s"/>`).join('')}
+  </svg>`
+};
+
+/* ---------- content ---------- */
+const P = [
+{
+  id: 'welcome', short: 'Welcome', mins: 1, art: 'hero',
+},
+{
+  id: 'dec25', short: 'Dec 25', mins: 2, art: 'prep', img: 'img/day1.webp', alt: 'Swamis in black dress preparing coconuts, fruit and Irumudi bundles before a picture of Lord Ayyappa',
+  date: 'Day 1 · Friday, December 25, 2026', title: 'Irumudi preparation',
+  intro: 'Today all swamis work together to get every Irumudi item ready, so that December 26 goes smoothly.',
+  body: `<div class="cards">
+    <div class="card"><h3>What to wear</h3><ul><li>Normal, comfortable clothes.</li><li>Do not wear the Ayyappa dress today. There is physical work.</li></ul></div>
+    <div class="card"><h3>What to do</h3><ul><li>Every swami should take part.</li><li>You will join one team:<ul><li>Coconut</li><li>Decoration</li><li>Panchamirtham</li><li>Sorting Irumudi items</li><li>Seating arrangements</li></ul></li></ul></div>
+    <div class="card"><h3>Food</h3><ul><li>Guruswamy will provide lunch for the swamis who help.</li></ul></div>
+  </div>`,
+  qs: [
+    {q: 'What should you wear on December 25, the preparation day?',
+     o: ['Full Ayyappa dress, because it is a Yatra day', 'Normal, comfortable clothes', 'Your best formal clothes, because it is a special occasion', 'Any clothes, as long as they are black'], a: 1,
+     why: ['The Ayyappa dress is not worn today. There is a lot of physical work, such as carrying and sorting items.', '', 'Formal clothes are not practical. Today is a working day with lifting, coconuts and arranging seats.', 'The colour does not matter today. What matters is that you can work comfortably.'],
+     rule: 'Wear normal, comfortable clothes on December 25. Keep the Ayyappa dress for the Yatra days.',
+     ok: 'December 25 is a working day: coconuts, decoration, Panchamirtham and seating. Comfortable clothes let you help freely, and your Ayyappa dress stays clean for the Yatra.'},
+    {q: 'Who is expected to take part in the Irumudi preparation?',
+     o: ['Only Guruswamy and the coordinators', 'Only swamis going on their first Yatra', 'Every swami', 'Only swamis who sponsored a pooja'], a: 2,
+     why: ['Guruswamy and the coordinators lead the work, but they cannot do it alone.', 'First-time swamis are welcome, but the expectation is for all swamis, not only new ones.', '', 'Sponsors help too, but preparation is not limited to sponsors.'],
+     rule: 'Every swami should come and join one of the preparation teams.',
+     ok: 'Every swami helps. Working together makes sure everything is ready for the Irumudi on December 26, and it is part of the spirit of the Yatra.'},
+    {q: 'Which of these is one of the preparation teams?',
+     o: ['Bus driving', 'Hotel booking', 'Ticket sales', 'Panchamirtham'], a: 3,
+     why: ['Bus driving is not a preparation team. Transport is arranged separately.', 'Hotel rooms are handled by the coordinators, not by a preparation team.', 'There is no ticket sales team.', ''],
+     rule: 'The five teams are Coconut, Decoration, Panchamirtham, Sorting Irumudi items, and Seating arrangements.',
+     ok: 'Panchamirtham is one of five teams. The others are Coconut, Decoration, Sorting Irumudi items, and Seating arrangements. You will be placed in one of them.'},
+    {q: 'What is the lunch arrangement on December 25?',
+     o: ['Each swami brings their own lunch', 'Guruswamy provides lunch for the swamis who help', 'Swamis go out to a restaurant together', 'There is no lunch that day'], a: 1,
+     why: ['You do not need to bring lunch.', '', 'There is no group restaurant outing. Lunch is served where we work.', 'Lunch is provided, so you do not need to skip it.'],
+     rule: 'Guruswamy provides lunch for all swamis who help with the preparation.',
+     ok: 'Guruswamy provides lunch for everyone who helps, so you can stay and work through the day without worrying about food.'}
+  ]
+},
+{
+  id: 'dec26', short: 'Dec 26', mins: 5, art: 'irumudi', img: 'img/day2.webp', alt: 'Swamis carrying the Irumudi on their heads walking towards the bus at sunrise',
+  date: 'Day 2 · Saturday, December 26, 2026', title: 'Irumudi and departure',
+  intro: 'Today we take the Irumudi and start the journey. This is the most important day, so read each part carefully.',
+  body: `<div class="cards">
+    <div class="card"><h3>Reporting time</h3><ul><li><strong>Pooja sponsors:</strong> before 12 midnight on December 25.</li><li><strong>All other swamis:</strong> by 2:15 AM on December 26.</li></ul></div>
+    <div class="card"><h3>Packing</h3><ul><li><strong>Backpack or shoulder bag:</strong> stays with you on the bus.</li><li><strong>Carry-on suitcase:</strong> goes under the bus. You can open it only at the hotel.</li><li>2 sets of Ayyappa dhoti and towel.</li><li>Extra clothes and a bath towel if you plan anga-pradakshinam.</li><li>Warm clothes if needed.</li><li>Travel blanket, neck pillow, toothbrush and toothpaste for the ride home.</li><li>Carry bags and ziplock bags for prasadam.</li></ul></div>
+    <div class="card"><h3>Footwear</h3><ul><li>Walk barefoot while carrying the Irumudi.</li><li>Socks are allowed for medical conditions and young children.</li><li>Pack closed shoes in a carry bag labelled with your name.</li><li>Drop the bag in the box in the garage.</li><li>Volunteers put it under the bus and return it at the first rest stop.</li></ul></div>
+    <div class="card wide"><h3>Before leaving home</h3><ol class="seq">
+      ${['Do your poojas and prayers.', 'Park the car facing the road.', 'Lock the doors. Family members who are coming get in first.', 'Leave through the main entrance.', 'Break the first coconut outside.', 'Get into the car. <b>Do not look back at the house.</b>', 'Keep the second coconut for your return.', 'In an apartment or shared space, clean up the broken coconut.'].map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('')}
+    </ol></div>
+    <div class="card"><h3>In the car and with the Irumudi</h3><ul><li>No talking or music in the car. Chant only Sarana Gosham.</li><li>Keep the Irumudi on your head or shoulder.</li><li>Never put it on the ground or hand it to anyone, unless Guruswamy tells you to.</li><li>Only Guruswamy takes the Irumudi from you and gives it back.</li><li>A father may carry his child's Irumudi when needed.</li><li>After receiving the Irumudi, walk backwards to the bus.</li></ul></div>
+    <div class="card"><h3>Bus and hotel</h3><ul><li>No fixed seats on the bus.</li><li>Leave the first two rows on both sides for Guruswamy and volunteers.</li><li>4 swamis share each hotel room.</li><li>At the hotel, stay on the bus until the coordinators hand out room keys.</li></ul></div>
+    <div class="card"><h3>Food sponsors</h3><ul><li>Go ahead of the group to arrange food and a place to eat.</li><li>One person pays, and the cost is split among all food sponsors.</li></ul></div>
+  </div>`,
+  qs: [
+    {q: 'You did not sponsor a pooja. When must you arrive on December 26?',
+     o: ['Before 12 midnight on December 25', 'By 2:15 AM on December 26', 'By 6:00 AM on December 26', 'Any time before the bus leaves'], a: 1,
+     why: ['Midnight is the reporting time for pooja sponsors. Other swamis come by 2:15 AM.', '', '6:00 AM is too late. The Yatra runs on a tight schedule, and arriving late delays everyone.', 'There is no flexible time. Everyone arrives by the announced time so the group leaves on schedule.'],
+     rule: 'Pooja sponsors arrive before 12 midnight on December 25. All other swamis arrive by 2:15 AM on December 26.',
+     ok: 'Swamis who are not sponsors arrive by 2:15 AM. Pooja sponsors come earlier, before midnight. Arriving on time lets us start and finish the Yatra on schedule.'},
+    {q: 'Which bag stays with you on the bus?',
+     o: ['The carry-on suitcase', 'Your shoe bag', 'Your backpack or shoulder bag', 'None. All bags go under the bus'], a: 2,
+     why: ['The suitcase goes under the bus and can only be opened at the hotel.', 'The labelled shoe bag goes in the garage box. Volunteers put it under the bus.', '', 'Your backpack or shoulder bag stays with you for the whole journey.'],
+     rule: 'Your backpack or shoulder bag stays with you. Your suitcase goes under the bus until the hotel.',
+     ok: 'Your backpack stays with you. Pack what you need during the journey in it, such as medicines and a warm layer, and your blanket and neck pillow for the ride home. The suitcase opens only at the hotel.'},
+    {q: 'What should you do about footwear?',
+     o: ['Wear chappals while carrying the Irumudi', 'Leave your shoes at home, because they are never needed', 'Walk barefoot with the Irumudi, and drop closed shoes in a labelled bag in the garage box', 'Carry your shoes in your hand during the Yatra'], a: 2,
+     why: ['With the Irumudi we walk barefoot. Socks are allowed only for medical conditions or young children.', 'Some rest areas do not allow bare feet or chappals, so you need closed shoes.', '', 'Your hands must be free for the Irumudi. Your shoes travel under the bus instead.'],
+     rule: 'Walk barefoot with the Irumudi. Pack closed shoes in a bag labelled with your name and drop it in the garage box.',
+     ok: 'We walk barefoot with the Irumudi. Your labelled shoe bag goes in the garage box, volunteers put it under the bus, and you get it back at the first rest stop. Socks are allowed for medical conditions and young children.'},
+    {q: 'You are carrying your Irumudi and feel tired. What should you do?',
+     o: ['Put it on the ground for a moment', 'Hand it to a friend to hold', 'Place it on the bus seat', 'Keep it on your head or shoulder, unless Guruswamy tells you otherwise'], a: 3,
+     why: ['The Irumudi must never be put on the ground.', 'Never hand your Irumudi to anyone except Guruswamy.', 'Do not put it down anywhere unless Guruswamy tells you to. It travels under the bus, placed there by Guruswamy.', ''],
+     rule: 'Always keep the Irumudi on your head or shoulder. Only Guruswamy takes it from you and gives it back.',
+     ok: 'The Irumudi stays on your head or shoulder at all times. Only Guruswamy takes it from you and returns it. A father may carry his child\u2019s Irumudi when needed.'},
+    {q: 'You have just broken the first coconut outside your house. What comes next?',
+     o: ['Look back at the house once and pray', 'Go back inside to check the locks', 'Get into the car without looking back at the house', 'Break the second coconut too'], a: 2,
+     why: ['We do not turn back. We believe Karuppu Swami guards your family and home until you return.', 'Lock everything before you break the coconut. Afterwards, do not go back in.', '', 'Keep the second coconut. It is broken when you return home on December 28.'],
+     rule: 'After breaking the first coconut, get into the car without looking back. Keep the second coconut for your return.',
+     ok: 'Get into the car without looking back. We believe Karuppu Swami guards your home until you return. In the car there is no talking and no music: chant only Sarana Gosham.'},
+    {q: 'Which is correct for the bus and the hotel?',
+     o: ['Sit anywhere, including the first two rows. At the hotel, go straight to reception.', 'Seats are reserved by name. At the hotel, choose any room.', 'Leave the first two rows for Guruswamy and volunteers. At the hotel, stay on the bus until keys are handed out.', 'Sit only in the back rows. At the hotel, wait in the lobby for your roommates.'], a: 2,
+     why: ['The first two rows on both sides are for Guruswamy and volunteers. At the hotel, the coordinators collect the keys, so stay on the bus.', 'There are no reserved seats, and rooms are assigned in advance, 4 swamis per room.', '', 'You may sit anywhere except the first two rows. Stay on the bus, not in the lobby, until keys are handed out.'],
+     rule: 'Leave the first two rows for Guruswamy and volunteers. At the hotel, stay on the bus until the coordinators hand out keys.',
+     ok: 'The first two rows are for Guruswamy and volunteers. At the hotel, coordinators give one key to one swami from each room, so know your 3 roommates before we arrive.'}
+  ]
+},
+{
+  id: 'dec27', short: 'Dec 27', mins: 2, art: 'temple', img: 'img/day3.webp', alt: 'Swamis with the Irumudi climbing the steps to the lit SSVT temple in the evening',
+  date: 'Day 3 · Sunday, December 27, 2026', title: 'Ayyappa darshan at SSVT temple',
+  intro: 'Today is the main darshan day. We start together at the hotel and follow Guruswamy at the temple.',
+  body: `<div class="card wide"><ol class="seq">
+    ${['All swamis gather in the hotel meeting area for Sarana Gosham.', 'The group leaves the hotel for SSVT temple.', 'At the temple, Guruswamy explains what to do with the Irumudi.', 'Follow Guruswamy\u2019s instructions.'].map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('')}
+  </ol></div>`,
+  qs: [
+    {q: 'Where does the group gather before leaving for the temple?',
+     o: ['At the temple entrance', 'In the hotel meeting area', 'In your hotel room', 'On the bus'], a: 1,
+     why: ['We go to the temple together, after gathering at the hotel.', '', 'We gather as a group, not in separate rooms.', 'We board the bus only after Sarana Gosham in the meeting area.'],
+     rule: 'All swamis gather in the hotel meeting area for Sarana Gosham.',
+     ok: 'We all gather in the hotel meeting area and chant Sarana Gosham together before leaving.'},
+    {q: 'What happens right after Sarana Gosham?',
+     o: ['Free time to rest', 'Shopping for prasadam', 'Breakfast at a restaurant', 'The group leaves the hotel for SSVT temple'], a: 3,
+     why: ['There is no free time at this point. The group leaves together.', 'Prasadam is collected at the temples, not before.', 'The plan is to leave for the temple directly.', ''],
+     rule: 'After Sarana Gosham, the group leaves the hotel for SSVT temple.',
+     ok: 'Right after Sarana Gosham, we all leave the hotel together for SSVT temple. Be ready on time so the group is not delayed.'},
+    {q: 'Who tells you what to do with the Irumudi at the temple?',
+     o: ['Guruswamy', 'Temple staff', 'Any senior swami', 'You decide yourself'], a: 0,
+     why: ['', 'For the Irumudi, follow Guruswamy, not temple staff.', 'Only Guruswamy gives Irumudi instructions.', 'Do not act on your own. Wait for Guruswamy.'],
+     rule: 'At the temple, Guruswamy explains what to do with the Irumudi. Follow those instructions.',
+     ok: 'Guruswamy explains what to do with the Irumudi at the temple. Listen carefully and follow those instructions.'}
+  ]
+},
+{
+  id: 'dec28', short: 'Dec 28', mins: 3, art: 'home', img: 'img/day4.webp', alt: 'Guruswamy removing the mala from a swami beside a brass lamp and a picture of Lord Ayyappa',
+  date: 'Day 4 · Monday, December 28, 2026', title: 'Return and coming home',
+  intro: 'The Yatra ends with the return journey, mala removal, and a few simple steps at home.',
+  body: `<div class="cards">
+    <div class="card"><h3>At the Irumudi place</h3><ol><li>The bus returns to the place where we took the Irumudi.</li><li>Guruswamy does a short pooja and neivedyam.</li><li>Guruswamy removes your mala.</li></ol></div>
+    <div class="card"><h3>When you reach home</h3><ol><li>Stay outside. Do not go in yet.</li><li>A family member or friend brings the second coconut and breaks it outside.</li><li>If nobody is home, break the coconut you carried.</li><li>If possible, ask someone to show aarthi.</li><li>Then go inside.</li></ol></div>
+    <div class="card"><h3>After you go inside</h3><ol><li>Take a bath.</li><li>Make a sweet with the rice you brought back.</li><li>Offer it as neivedyam to Ayyappa.</li><li>Lay the Ayyappa photo down flat to show the Yatra is complete.</li><li>Pack your mala and items safely for next year.</li></ol></div>
+  </div>`,
+  qs: [
+    {q: 'What happens when the bus returns to the Irumudi place?',
+     o: ['Everyone goes home straight away', 'Each swami removes their own mala on the bus', 'Guruswamy does a short pooja and neivedyam, then removes the mala', 'A family member removes the mala at home'], a: 2,
+     why: ['Do not leave yet. There is a short pooja first.', 'You do not remove your own mala. Guruswamy does it.', '', 'The mala is removed by Guruswamy at the Irumudi place, not at home.'],
+     rule: 'At the Irumudi place, Guruswamy does a short pooja and neivedyam, then removes the mala.',
+     ok: 'Guruswamy does a short pooja and neivedyam at the Irumudi place, then removes each swami\u2019s mala. Only then do you go home.'},
+    {q: 'You reach home. What do you do first?',
+     o: ['Stay outside while a family member or friend breaks the second coconut', 'Go straight inside and rest', 'Break the coconut inside the house', 'Take a bath, then break the coconut'], a: 0,
+     why: ['', 'Do not go in yet. The coconut is broken outside first.', 'The coconut is broken outside, before you enter.', 'The bath comes after you enter. The coconut is broken first, outside.'],
+     rule: 'Stay outside. A family member or friend breaks the second coconut outside, then you go in.',
+     ok: 'Stay outside while the second coconut is broken. This tells Karuppu Swami you are back. If nobody is home, break the coconut you carried. If possible, ask someone to show aarthi before you enter.'},
+    {q: 'What do you do with the rice you brought back from the Yatra?',
+     o: ['Store it for next year', 'Make a sweet and offer it as neivedyam to Ayyappa', 'Give it to the temple', 'Cook it for the next day\u2019s meal'], a: 1,
+     why: ['The rice is used now, not kept for next year.', '', 'The rice is used at home for neivedyam.', 'The rice is used for a sweet offered to Ayyappa first.'],
+     rule: 'After your bath, make a sweet with the rice and offer it as neivedyam to Ayyappa.',
+     ok: 'After you go inside and take a bath, make a sweet with the rice and offer it as neivedyam to Ayyappa.'},
+    {q: 'How do you show at home that the Yatra is complete?',
+     o: ['Light a lamp all night', 'Wear the mala for one more day', 'Hang the Irumudi cloth at the door', 'Lay the Ayyappa photo down flat'], a: 3,
+     why: ['Lighting a lamp is good, but it is not the sign of completion.', 'The mala is already removed by Guruswamy.', 'This is not part of the instructions.', ''],
+     rule: 'Lay the Ayyappa photo down flat to show the Yatra is complete.',
+     ok: 'Laying the Ayyappa photo down flat shows the Yatra is complete. Then pack your mala and other items safely for next year.'}
+  ]
+},
+{
+  id: 'done', short: 'Finish', mins: 1, art: 'finale'
+}
+];
+
+/* ---------- completion tracker ----------
+   Paste the Google Apps Script web app URL between the quotes (see SETUP.md).
+   Leave it empty to only save on the swami's own device. */
+const TRACKER_URL = '';
+
+/* ---------- state ---------- */
+const KEY = 'yatra-orient-v1';
+const fresh = () => ({page: 0, solved: {}, pick: {}, name: '', agree: false, ack: null});
+let S = fresh();
+const load = d => { S = Object.assign(fresh(), d && typeof d === 'object' ? d : {}); };
+try { load(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const qid = (p, i) => P[p].id + '-' + i;
+const pageDone = p => !P[p].qs || P[p].qs.every((_, i) => S.solved[qid(p, i)]);
+const maxOpen = () => { let m = 0; while (m < P.length - 1 && pageDone(m)) m++; return m; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const app = document.getElementById('app');
+const L = 'ABCD';
+
+/* ---------- render ---------- */
+function stepsBar() {
+  const m = maxOpen();
+  document.getElementById('steps').innerHTML = P.map((p, i) =>
+    `<button data-go="${i}" class="${i === S.page ? 'cur' : ''} ${i < S.page || (pageDone(i) && i < m) ? 'done' : ''}" ${i > m ? 'disabled' : ''} aria-current="${i === S.page ? 'step' : 'false'}" aria-label="${p.short}${i > m ? ' (locked)' : ''}"><i></i><span>${p.short}</span></button>`).join('');
+  const total = P.reduce((a, p) => a + p.mins, 0);
+  document.getElementById('time').textContent = `Page ${S.page + 1} of ${P.length} · about ${total} minutes in all`;
+}
+
+function quizHTML(p) {
+  const qs = P[p].qs, n = qs.filter((_, i) => S.solved[qid(p, i)]).length;
+  return `<section class="band quiz"><div class="wrap">
+    <div class="qhead"><h2 class="sec-title" style="margin:0">Check your understanding</h2><span class="qcount" id="qcount">${n} of ${qs.length} answered correctly</span></div>
+    <p class="hint">Answer every question correctly to continue. You can try as many times as you need.</p>
+    ${qs.map((q, i) => qHTML(p, i)).join('')}
+  </div></section>`;
+}
+function qHTML(p, i) {
+  const q = P[p].qs[i], id = qid(p, i), ok = S.solved[id], pk = S.pick[id];
+  let fb = '';
+  if (ok) fb = `<div class="fb ok" role="status"><strong>Correct</strong>${esc(q.ok)}</div>`;
+  else if (pk != null) fb = `<div class="fb no" role="status"><strong>Not quite. Try again.</strong>${esc(q.why[pk])} ${esc(q.rule)}</div>`;
+  return `<div class="q ${ok ? 'solved' : ''}" id="q-${id}">
+    <div class="qt"><span class="qn">${i + 1}.</span><span>${esc(q.q)}</span></div>
+    <div class="opts" role="group" aria-label="Answer options">${q.o.map((o, j) => {
+      const cls = ok && j === q.a ? 'right' : (!ok && pk === j ? 'wrong' : '');
+      return `<button class="opt ${cls}" data-q="${p}:${i}:${j}" ${ok ? 'disabled' : ''}><span class="l">${L[j]}</span><span>${esc(o)}</span></button>`;
+    }).join('')}</div>${fb}</div>`;
+}
+
+function navHTML(p) {
+  const done = pageDone(p), next = P[p + 1];
+  return `<section class="band"><div class="wrap"><nav class="foot">
+    <button class="btn ghost" data-go="${p - 1}">Back</button>
+    <span class="hint" id="navhint">${done ? 'All done on this page.' : 'Answer all questions correctly to continue.'}</span>
+    <button class="btn" id="next" data-go="${p + 1}" ${done ? '' : 'disabled'}>Continue to ${next.id === 'done' ? 'finish' : next.short}</button>
+  </nav></div></section>`;
+}
+
+function render() {
+  const p = S.page, pg = P[p];
+  stepsBar();
+  if (pg.id === 'welcome') {
+    app.innerHTML = `<section class="band hero"><div class="hgrid wel">
+      <div class="rise"><div class="chant">Swamiye Saranam Ayyappa</div>
+        <h1>Ayyappa Yatra orientation</h1>
+        <div class="date" style="margin-top:12px">December 25 to 28, 2026</div>
+        <p class="lead">Welcome, Swami. This short orientation covers everything you need to know for the four days of the Yatra. Each page has a few instructions and some quick questions. It takes about 14 minutes.</p>
+      </div>
+      <div class="art rise2"><img class="photo" src="img/welcome.webp" alt="Lord Ayyappa on a golden throne, swamis carrying the Irumudi towards a lit hill temple, with the words Mass Ayyappa Yatra 2026 and Swamiye Saranam Ayyappa" width="1280" height="720"></div>
+    </div></section>
+    <section class="band"><div class="wrap">
+      <h2 class="sec-title">Your four-day journey</h2>
+      <ol class="days">${[['Fri', 25, 'Irumudi preparation'], ['Sat', 26, 'Irumudi kattu and the journey begins'], ['Sun', 27, 'Ayyappa darshan at SSVT temple'], ['Mon', 28, 'Return journey and mala removal']].map(([w, d, t], i) => `<li class="pic"><img src="${P[i + 1].img}" alt="${P[i + 1].alt}" width="834" height="468" loading="lazy"><span class="row"><span class="d"><span><small>Dec</small><big>${d}</big></span></span><span><strong>${w}, December ${d}</strong><br>${t}</span></span></li>`).join('')}</ol>
+      <div class="remind" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><b>Follow the Yatra timings at all times.</b>If everyone is on time, we can start and end the Yatra on schedule and visit every place we have planned.</div></div>
+      <p style="margin-top:24px"><button class="btn big" data-go="1" id="start">Start learning</button></p>
+    </div></section>`;
+  } else if (pg.id === 'done') {
+    app.innerHTML = `<section class="band hero"><div class="hgrid">
+      <div class="rise"><div class="chant">Swamiye Saranam Ayyappa</div>
+        <h1>Well done, Swami</h1>
+        <p class="lead">You have completed all five learning sections of the Yatra orientation.</p>
+        <ul class="done-list">${P.slice(0, 5).map(x => `<li><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="var(--hink)"/><path d="M7 12l3 3 7-7" stroke="var(--hero)" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>${x.id === 'welcome' ? 'Welcome and overview' : esc(x.short + ': ' + x.title)}</li>`).join('')}</ul>
+      </div>
+      <div class="art rise2"><div class="fin"><img class="photo" src="img/finish.webp" alt="Child form of Lord Ayyappa seated on a golden throne with a golden halo, flower garlands and brass lamps, above the words Swamiye Saranam Ayyappa" width="822" height="900"><svg class="sparks" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true">${Array.from({length: 18}, (_, i) => `<circle class="spark" cx="${30 + (i * 53) % 340}" cy="${280 + (i * 37) % 150}" r="${2 + i % 3}" fill="#ffd76a" style="animation-delay:${(i * .31).toFixed(2)}s"/>`).join('')}</svg></div></div>
+    </div></section>
+    <section class="band"><div class="wrap ack" id="ackbox">${ackHTML()}</div></section>`;
+    wireAck();
+  } else {
+    app.innerHTML = `<section class="band hero"><div class="hgrid">
+      <div class="rise"><div class="date">${pg.date}</div><h1>${pg.title}</h1><p class="lead">${pg.intro}</p><p class="date" style="opacity:.85;font-weight:500">About ${pg.mins} minutes</p></div>
+      <div class="art rise2">${pg.img ? `<img class="photo" src="${pg.img}" alt="${pg.alt}" width="834" height="468">` : art[pg.art]()}</div>
+    </div></section>
+    <section class="band"><div class="wrap">${pg.body}</div></section>
+    ${quizHTML(p)}${navHTML(p)}`;
+  }
+}
+
+function ackHTML() {
+  if (S.ack) {
+    const t = new Date(S.ack.ts);
+    return `<div class="cert"><div class="chant" style="color:var(--ink)">Swamiye Saranam Ayyappa</div>
+      <p style="margin:6px 0 0">Acknowledgement received from</p>
+      <div class="nm" id="certname"></div>
+      <p>${esc(t.toLocaleString(undefined, {dateStyle: 'full', timeStyle: 'short'}))}</p>
+      <p class="hint">I confirm that I have read and understood the Ayyappa Yatra instructions for December 25–28, 2026. I will follow the instructions provided by Guruswamy and the Yatra coordinators.</p>
+      <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0"><button class="btn ghost" id="resend" hidden>Try again</button><button class="btn" id="copy">Copy confirmation</button></p>
+      <div class="status" id="status"></div>
+    </div>
+    <p style="margin-top:22px;font-size:19px;text-align:center">May Lord Ayyappa bless you with a safe, peaceful and fulfilling Yatra.<br><span class="chant" style="color:var(--ink)">Swamiye Saranam Ayyappa</span></p>`;
+  }
+  return `<h2 class="sec-title">Your acknowledgement</h2>
+    <label for="name"><strong>Your name</strong></label>
+    <input type="text" id="name" autocomplete="name" placeholder="For example, Ramesh Swami" maxlength="80">
+    <label class="chk" for="agree"><input type="checkbox" id="agree"><span>I confirm that I have read and understood the Ayyappa Yatra instructions for December 25–28, 2026. I will follow the instructions provided by Guruswamy and the Yatra coordinators.</span></label>
+    ${TRACKER_URL ? '<p class="hint">When you submit, your name and the time you finished are sent to the Yatra coordinators.</p>' : ''}
+    <nav class="foot"><button class="btn ghost" data-go="4">Back</button><button class="btn" id="submit" disabled>Submit acknowledgement</button></nav>`;
+}
+
+function wireAck() {
+  const nm = document.getElementById('name'), ag = document.getElementById('agree'), sb = document.getElementById('submit');
+  if (nm) {
+    nm.value = S.name || ''; ag.checked = !!S.agree;
+    const upd = () => { S.name = nm.value; S.agree = ag.checked; save(); sb.disabled = !(nm.value.trim() && ag.checked); };
+    nm.addEventListener('input', upd); ag.addEventListener('change', upd); upd();
+    sb.addEventListener('click', submitAck);
+  }
+  const cn = document.getElementById('certname'); if (cn) cn.textContent = S.ack.name;
+  if (S.ack) { showAckStatus(); document.getElementById('resend')?.addEventListener('click', sendAck); }
+  const cp = document.getElementById('copy');
+  if (cp) cp.addEventListener('click', async () => {
+    const t = new Date(S.ack.ts).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+    const txt = `Swamiye Saranam Ayyappa. I, ${S.ack.name}, completed the Ayyappa Yatra orientation on ${t}. I confirm that I have read and understood the Ayyappa Yatra instructions for December 25–28, 2026, and I will follow the instructions provided by Guruswamy and the Yatra coordinators.`;
+    const st = document.getElementById('status');
+    try { await navigator.clipboard.writeText(txt); st.textContent = 'Copied. Paste it into a message to your coordinator.'; }
+    catch (e) { st.textContent = txt; }
+  });
+}
+
+async function submitAck() {
+  const name = S.name.trim(); if (!name || !S.agree) return;
+  S.ack = {name, ts: new Date().toISOString(), saved: false};
+  save(); document.getElementById('ackbox').innerHTML = ackHTML(); wireAck();
+  await sendAck();
+}
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(false), ms))]);
+
+async function sendAck() {
+  const st = () => document.getElementById('status');
+  if (st()) st().textContent = 'Sending your acknowledgement to the coordinators…';
+  const {name, ts} = S.ack;
+  let ok = false;
+  if (TRACKER_URL) {
+    try {
+      ok = await withTimeout(fetch(TRACKER_URL, {
+        method: 'POST', mode: 'no-cors',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({name, completedAt: ts, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || ''})
+      }).then(() => true, () => false), 15000);
+    } catch (e) { ok = false; }
+  }
+  if (!ok) {
+    try {
+      ok = await withTimeout((async () => {
+        const db = await window.claude?.use?.('db'), user = await window.claude?.use?.('user');
+        const id = await user?.id?.();
+        if (!db || !id) return false;
+        await db.doc('acks/' + id).set({name, completedAt: ts, agreed: true});
+        return true;
+      })(), 10000);
+    } catch (e) { ok = false; }
+  }
+  S.ack.saved = !!ok; save();
+  showAckStatus();
+}
+
+function showAckStatus() {
+  const st = document.getElementById('status'), rb = document.getElementById('resend');
+  if (st) st.textContent = S.ack.saved ? 'Your acknowledgement has been sent to the coordinators.' : (TRACKER_URL ? 'Could not send it just now. Check your internet connection and tap Try again, or tap Copy confirmation and send it to your coordinator.' : 'Saved on this device. Tap Copy confirmation and send it to your coordinator.');
+  if (rb) rb.hidden = S.ack.saved || !TRACKER_URL;
+}
+
+/* ---------- events ---------- */
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.q) {
+    const [p, i, j] = b.dataset.q.split(':').map(Number), id = qid(p, i), q = P[p].qs[i];
+    if (S.solved[id]) return;
+    S.pick[id] = j; if (j === q.a) S.solved[id] = true; save();
+    const box = document.getElementById('q-' + id);
+    box.outerHTML = qHTML(p, i);
+    const nb = document.getElementById('q-' + id);
+    nb.querySelector('.fb')?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    if (S.solved[id]) nb.querySelector('.opt.right')?.focus(); else nb.querySelectorAll('.opt')[j]?.focus();
+    const qs = P[p].qs, n = qs.filter((_, k) => S.solved[qid(p, k)]).length;
+    document.getElementById('qcount').textContent = `${n} of ${qs.length} answered correctly`;
+    const done = pageDone(p), nx = document.getElementById('next');
+    nx.disabled = !done; document.getElementById('navhint').textContent = done ? 'All done on this page.' : 'Answer all questions correctly to continue.';
+    stepsBar();
+    return;
+  }
+  if (b.dataset.go != null) go(+b.dataset.go);
+});
+document.getElementById('steps').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && !b.disabled) go(+b.dataset.go); });
+function go(n) {
+  if (n < 0 || n >= P.length) return;
+  if (n > maxOpen()) return;
+  S.page = n; save(); render();
+  window.scrollTo({top: 0}); document.querySelector('h1')?.focus?.();
+}
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+const start = d => { if (d && d.solved) load(d); if (S.page > maxOpen()) S.page = maxOpen(); render(); };
+if (hot?.ready) hot.ready(start); else start(null);
+}
+</script>
+</body>
+</html>

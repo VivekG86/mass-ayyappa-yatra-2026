@@ -503,6 +503,7 @@ function render() {
       <h2 class="sec-title">Your four-day journey</h2>
       <ol class="days">${[['Fri', 25, 'Irumudi preparation'], ['Sat', 26, 'Irumudi kattu and the journey begins'], ['Sun', 27, 'Ayyappa darshan at SSVT temple'], ['Mon', 28, 'Return journey and mala removal']].map(([w, d, t], i) => `<li class="pic"><img src="${P[i + 1].img}" alt="${P[i + 1].alt}" width="834" height="468" loading="lazy"><span class="row"><span class="d"><span><small>Dec</small><big>${d}</big></span></span><span><strong>${w}, December ${d}</strong><br>${t}</span></span></li>`).join('')}</ol>
       <div class="remind" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><b>Follow the Yatra timings at all times.</b>If everyone is on time, we can start and end the Yatra on schedule and visit every place we have planned.</div></div>
+      <div class="remind" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg><div><b>Questions? Ask Guruswamy.</b>This orientation is a short guide for everyone. If you have any questions, or need instructions for your own situation, please speak with Guruswamy.</div></div>
       <p style="margin-top:24px"><button class="btn big" data-go="1" id="start">Start learning</button></p>
     </div></section>`;
   } else if (pg.id === 'done') {
@@ -514,7 +515,7 @@ function render() {
       </div>
       <div class="art rise2"><div class="fin"><img class="photo" src="img/finish.webp" alt="Child form of Lord Ayyappa seated on a golden throne with a golden halo, flower garlands and brass lamps, above the words Swamiye Saranam Ayyappa" width="822" height="900"><svg class="sparks" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true">${Array.from({length: 18}, (_, i) => `<circle class="spark" cx="${30 + (i * 53) % 340}" cy="${280 + (i * 37) % 150}" r="${2 + i % 3}" fill="#ffd76a" style="animation-delay:${(i * .31).toFixed(2)}s"/>`).join('')}</svg></div></div>
     </div></section>
-    <section class="band"><div class="wrap ack" id="ackbox">${ackHTML()}</div></section>`;
+    <section class="band"><div class="wrap ack"><div id="ackbox">${ackHTML()}</div><p class="hint" style="text-align:center;margin-top:22px">Have a question, or need instructions for your own situation? Please speak with Guruswamy.</p></div></section>`;
     wireAck();
   } else {
     app.innerHTML = `<section class="band hero"><div class="hgrid">

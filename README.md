@@ -92,6 +92,9 @@ Installed apps pick up the new version the next time they're opened with signal.
 - Choose food for each temple in **Food** before it closes.
 - Need help anywhere? **Help → 🆘 Send help alert** (tap twice). Every phone rings; tap **I'm OK now** to cancel.
 
+**Guests (family and friends at home)**
+- Enter the guest code (no name needed). They see only the Yatra screen: live map, trail and itinerary, and can send prayers. The database refuses them everything else. Coordinators set the code on `tracker.html` → Trip codes.
+
 **Attendance.** Open Attendance before leaving a stop. The **Place** box at the top starts on the stop being left. Tap it to pick another, or type: matching places are suggested, and a name that isn't in the list is saved as a new place (coordinators can remove added places with ✕). Tap a name to mark them on the bus; tap again to undo. Only coordinators tick names. **Back on the bus by**: pick a time and tap **Set**; every swami's countdown and alarm follow it (**Clear** removes it). 📞 and 💬 call or WhatsApp a swami. **↕ Change order** moves names up or down for everyone.
 **Food.** Each temple card shows the sponsor, the menu and live totals. **Copy order for the sponsor** gives a WhatsApp-ready list with item counts and names.
 

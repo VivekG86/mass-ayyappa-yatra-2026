@@ -11,7 +11,7 @@
   };
 
   if (store.mode === 'off') {
-    ['peopleSave', 'codeSave', 'adminCodeSave', 'callBtn'].forEach((id) => { $(id).disabled = true; });
+    ['peopleSave', 'codeSave', 'adminCodeSave', 'guestCodeSave', 'callBtn'].forEach((id) => { $(id).disabled = true; });
     $('foodEditors').innerHTML = '<p class="small">Available once Firebase is set up.</p>';
     return;
   }
@@ -25,6 +25,7 @@
     store.on('phones', (v) => { phones = v || {}; renderPeople(); }, () => {});
     store.on('secret/adminCode', (v) => { if (document.activeElement !== $('adminCodeInput')) $('adminCodeInput').value = v || ''; }, () => {});
     store.on('food', (v) => { food = v || {}; renderFood(); }, () => {});
+    store.on('secret/guestCode', (v) => { if (document.activeElement !== $('guestCodeInput')) $('guestCodeInput').value = v || ''; }, () => {});
     store.on('secret/joinCode', (v) => { if (document.activeElement !== $('codeInput')) $('codeInput').value = v || ''; }, () => {});
   });
 
@@ -122,16 +123,26 @@
   }
 
   // ---------- trip codes ----------
+  // the three codes must differ, or a phone would get the wrong access
+  const usedBy = (c, own) => ['codeInput', 'adminCodeInput', 'guestCodeInput'].some((id) => id !== own && $(id).value.trim().toUpperCase() === c);
+  $('guestCodeSave').onclick = () => {
+    const c = $('guestCodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (c.length < 5) { say('guestCodeMsg', 'Use at least 5 letters or numbers.'); return; }
+    if (usedBy(c, 'guestCodeInput')) { say('guestCodeMsg', 'Use a different code from the other two.'); return; }
+    store.set('secret/guestCode', c).then(() => { $('guestCodeInput').value = c; say('guestCodeMsg', 'Guest code saved ✓ Guests who already joined stay joined.', true); })
+      .catch((e) => say('guestCodeMsg', 'Could not save: ' + e.message));
+  };
   $('adminCodeSave').onclick = () => {
     const c = $('adminCodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (c.length < 5) { say('adminCodeMsg', 'Use at least 5 letters or numbers.'); return; }
-    if (c === $('codeInput').value.trim().toUpperCase()) { say('adminCodeMsg', 'Use a different code from the swami code.'); return; }
+    if (usedBy(c, 'adminCodeInput')) { say('adminCodeMsg', 'Use a different code from the other two.'); return; }
     store.set('secret/adminCode', c).then(() => { $('adminCodeInput').value = c; say('adminCodeMsg', 'Coordinator code saved ✓', true); })
       .catch((e) => say('adminCodeMsg', 'Could not save: ' + e.message));
   };
   $('codeSave').onclick = () => {
     const c = $('codeInput').value.trim().toUpperCase().replace(/\s+/g, '');
     if (c.length < 5) { say('codeMsg', 'Use at least 5 letters or numbers.'); return; }
+    if (usedBy(c, 'codeInput')) { say('codeMsg', 'Use a different code from the other two.'); return; }
     store.set('secret/joinCode', c).then(() => { $('codeInput').value = c; say('codeMsg', 'Trip code saved ✓ Phones that already joined stay joined.', true); })
       .catch((e) => say('codeMsg', 'Could not save: ' + e.message));
   };

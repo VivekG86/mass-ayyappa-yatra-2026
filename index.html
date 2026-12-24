@@ -35,14 +35,15 @@
     <div class="card gate-card">
       <div class="gate-om">🕉️</div>
       <h2>Swamiye Saranam Ayyappa</h2>
-      <p class="small">Enter your first name and the trip code from the yatra WhatsApp group to open the app.</p>
+      <p class="small">Enter your first name and the trip code from the yatra WhatsApp group to open the app. Guests need only the guest code.</p>
       <form class="join-form gate-form" data-join>
-        <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name" required>
+        <input name="first" autocomplete="given-name" autocapitalize="words" maxlength="30" placeholder="First name">
         <input name="last" autocomplete="family-name" autocapitalize="words" maxlength="30" placeholder="Last name (optional)">
         <input name="code" autocomplete="off" autocapitalize="characters" placeholder="Trip code" required>
         <button class="btn primary" type="submit">Open</button>
       </form>
       <p class="warn" data-join-err></p>
+      <button type="button" class="linklike for-visitor" onclick="Yatra.showView('trip')">← Back to the map</button>
     </div>
   </section>
 
@@ -89,6 +90,7 @@
       <h2 class="itin-h">Itinerary</h2>
       <div id="notice"></div>
       <div id="timeline"></div>
+      <p class="small pad for-visitor">Travelling on the bus with us? <button type="button" class="linklike" onclick="Yatra.showView('gate')">Enter the trip code</button></p>
       <div class="foot">
         Times are US Eastern and approximate. Location is shared only from the yatra bus phone, every few minutes; opening this app never shares yours.
         Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.

@@ -2,6 +2,7 @@
 // Data (trips/<id>/...):
 //   people/{pid}: {n: name, o: order}            set by coordinators
 //   members/{uid}: "<trip code>"                  written once when a phone joins
+//   guests/{uid}: "<guest code>"                 a guest phone: may read only the bus location, trail and times
 //   claims/{uid}/{pid}: true                      the people who use this phone
 //   places/{id}: {n, ts}                          extra attendance places added on the day
 //   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
@@ -22,7 +23,7 @@
   const saveCache = () => { try { localStorage.setItem(CACHE, JSON.stringify(cache)); } catch (e) { /* full */ } };
 
   const st = {
-    uid: null, admin: false, member: !!cache.member, joining: false, editingMine: false,
+    uid: null, admin: false, member: !!cache.member, visitor: false, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
     places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
     profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {}, settings: cache.settings || {},
@@ -41,22 +42,27 @@
   function changed() { renderAll(); listeners.forEach((f) => f(st)); }
 
   // ---------- connect ----------
+  let onMember = () => {}, lastMember = null;
   if (store.mode !== 'off') {
     store.on('progress', (p) => { st.progress = Y.normalize(p); cache.progress = p; saveCache(); changed(); });
     store.on('boardBy', (v) => { st.boardBy = v; changed(); });
     store.ready.then((uid) => {
       st.uid = uid;
-      return store.isAdmin();
-    }).then((admin) => {
+      return Promise.all([store.isAdmin(), store.get('guests/' + uid).catch(() => null)]);
+    }).then(([admin, guest]) => {
       st.admin = admin;
-      store.on('members/' + st.uid, (v) => {
+      st.visitor = guest != null;
+      onMember = (v) => {
+        lastMember = v;
+        if (st.joining) return; // a code being checked shows here before the server has accepted it
         st.member = v != null || st.admin; // coordinators are members automatically
         cache.member = st.member;
         saveCache();
-        Y.setRole(st.admin ? 'admin' : st.member ? 'swami' : 'guest');
+        Y.setRole(st.admin ? 'admin' : st.member ? 'swami' : st.visitor ? 'visitor' : 'guest');
         if (st.member) { subscribeCrew(); checkProfile(); }
         changed();
-      }, () => { st.member = st.admin; Y.setRole(st.admin ? 'admin' : 'guest'); if (st.admin) subscribeCrew(); changed(); });
+      };
+      store.on('members/' + st.uid, onMember, () => { st.member = st.admin; Y.setRole(st.admin ? 'admin' : st.visitor ? 'visitor' : 'guest'); if (st.admin) subscribeCrew(); changed(); });
     }).catch((e) => console.warn('sign-in failed', e));
   }
   let subscribed = false;
@@ -205,24 +211,37 @@
     errEl.textContent = '';
     let nm = f.first ? { f: cleanName(f.first.value), l: cleanName(f.last.value) } : null;
     if (nm && !window.ASK_NAMES && (!nm.f || !nm.l)) nm = null; // names switched off: the code is enough
-    if (nm && !nm.f) { errEl.textContent = 'Please enter your first name.'; return; }
     const wrong = (err) => {
       errEl.textContent = /permission/i.test(err.message) ? 'That code is not right. Please check with the coordinators.' : 'Could not join: ' + err.message;
     };
+    // guests need no name and nothing about them is saved; tried last, and only on phones that haven't joined
+    const asGuest = () => (st.member ? Promise.reject(new Error('permission')) : store.set('guests/' + st.uid, code)).then(() => {
+      st.visitor = true;
+      Y.setRole('visitor');
+      Y.showView('trip');
+      Y.toast('Welcome! Follow the yatra here 🙏');
+    });
+    if (nm && !nm.f) { // no name: fine for the guest code only
+      asGuest().catch((err) => { if (/permission/i.test(err.message)) errEl.textContent = 'Please enter your first name.'; else wrong(err); });
+      return;
+    }
     // the swami code first; if it isn't that, try the coordinator code
-    const asSwami = st.member ? Promise.reject(new Error('permission')) : store.set('members/' + st.uid, code);
+    const asSwami = st.member ? Promise.reject(new Error('permission')) : (st.joining = true, store.set('members/' + st.uid, code));
+    const settled = () => { if (st.joining) { st.joining = false; onMember(lastMember); } };
     asSwami.then(() => {
+      if (nm) profileChecked = true; // the name was just given: don't ask again
+      settled();
       st.member = true;
       Y.setRole('swami');
       subscribeCrew();
       changed();
       Y.toast(nm ? `Welcome, ${nm.f} Swamy 🙏` : 'Welcome, Swamy 🙏');
       if (nm) saveProfile(nm).catch(() => {});
-    }).catch(() => store.set('coords/' + st.uid, code).then(() => (nm ? saveProfile(nm).catch(() => {}) : null)).then(() => {
+    }).catch((err) => { settled(); throw err; }).catch(() => store.set('coords/' + st.uid, code).then(() => (nm ? saveProfile(nm).catch(() => {}) : null)).then(() => {
       Y.toast('This phone is now a coordinator ✓');
       localStorage.setItem('yatra-role', 'admin');
       setTimeout(() => location.reload(), 800); // reload so every screen picks up coordinator access
-    })).catch(wrong);
+    })).catch((err) => (/permission/i.test(err.message) ? asGuest() : Promise.reject(err))).catch(wrong);
   });
   // remember ticks while choosing, so live updates from other phones don't reset them
   document.addEventListener('change', (e) => {

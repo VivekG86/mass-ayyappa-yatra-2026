@@ -303,6 +303,7 @@ body[data-view="bus"] .board-bar { display: none; }
   body.app .page { overflow: visible; }
   .appnav { position: fixed; left: 0; right: 0; bottom: 0; }
   body.app .react { bottom: calc(60px + env(safe-area-inset-bottom)); padding-bottom: 10px; border-radius: 16px 16px 0 0; }
+  body.app[data-role="visitor"] .react { bottom: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); } /* guests have no tabs below it */
   .board-bar { position: sticky; top: 0; z-index: 1250; }
 }
 
@@ -458,7 +459,10 @@ body[data-view="trip"] .toast { bottom: calc(190px + env(safe-area-inset-bottom)
   body.app .top .om { width: 30px; height: 30px; font-size: 15px; }
   body.app .top h1 { white-space: nowrap; }
   body.app .btn-ghost { padding: 6px 8px; }
-  body.app .pill { padding: 5px 8px; }
+  body.app .pill { padding: 5px 8px; flex: 0 1 auto; min-width: 0; } /* a long "Last seen…" shortens instead of widening the page */
+  body.app .pill #liveText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.app .pill .dot, body.app .btn-ghost, body.app .top h1 { flex: none; }
+  body.app .top .spacer { min-width: 0; }
 }
 @media (max-width: 400px) { body.app .top .om { display: none; } }
 
@@ -531,6 +535,9 @@ body.ringing .alarm:not([hidden]) .alarm-in { padding: 18px; border-radius: 20px
 
 /* ---------- no trip code yet: only the code screen ---------- */
 body[data-role="guest"] .appnav,
+body[data-role="visitor"] .appnav,
+body[data-role="visitor"] #boardBar,
+body:not([data-role="visitor"]) .for-visitor,
 body[data-role="guest"] #boardBar,
 body[data-role="guest"] #livePill { display: none !important; }
 .gate { min-height: calc(100vh - 70px); display: grid; place-items: center; padding: 20px; }

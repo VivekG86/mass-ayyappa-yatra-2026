@@ -3,16 +3,18 @@
   const $ = (id) => document.getElementById(id);
   const views = ['gate', 'roll', 'trip', 'info', 'notify', 'food', 'contacts', 'help'];
   // guest = no trip code yet (sees only the code screen), swami = trip code, admin = coordinator code.
+  // visitor = guest code: follows the trip on the map (the Yatra screen) and nothing else.
   // Tab order for each role is set in app.css (.appnav order).
   const TABS = {
     guest: ['gate'],
+    visitor: ['trip', 'gate'], // gate: to enter the trip code later
     swami: ['trip', 'info', 'food', 'help'],
     admin: ['roll', 'trip', 'notify', 'food', 'contacts', 'help'],
   };
   let role = localStorage.getItem('yatra-role') || 'guest';
   document.body.dataset.role = role;
   const allowed = () => TABS[role] || TABS.guest;
-  const home = () => (role === 'admin' ? 'roll' : role === 'swami' ? 'trip' : 'gate'); // the screen the app opens on
+  const home = () => (role === 'admin' ? 'roll' : role === 'swami' || role === 'visitor' ? 'trip' : 'gate'); // the screen the app opens on
 
   // ---------- views (#roll, #trip, #info, #notify, #food, #contacts, #help) ----------
   function show(v) {
@@ -79,6 +81,8 @@
       await deferred.userChoice.catch(() => {});
       deferred = null;
       $('installBtn').hidden = true;
+    } else if (role === 'guest' || role === 'visitor') { // the install card is on a screen they don't have
+      window.Yatra.toast(ios ? 'In Safari: tap Share (square with an arrow ↑), then “Add to Home Screen”.' : 'Use your browser menu, then “Add to Home screen”.', 8000);
     } else {
       window.Yatra.showView('bus');
       const c = $('installCard');

@@ -1,9 +1,9 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v33';
+const VERSION = 'yatra-v34';
 const SHELL = [
   './', 'index.html', 'tracker.html', 'paused.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/config.js', 'assets/itinerary.js', 'assets/route.js', 'assets/common.js',
-  'assets/onetab.js', 'assets/viewer.js', 'assets/store.js', 'assets/social.js', 'assets/app.js', 'assets/match.js', 'assets/crew.js', 'assets/bustime.js', 'assets/help.js', 'assets/notify.js',
+  'assets/onetab.js', 'assets/viewer.js', 'assets/store.js', 'assets/social.js', 'assets/app.js', 'assets/match.js', 'assets/crew.js', 'assets/bustime.js', 'assets/help.js', 'assets/rooms.js', 'assets/notify.js',
   'assets/tracker.js', 'assets/coord.js', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
 ];
 const CDN = [

@@ -551,16 +551,18 @@ body[data-role="swami"] .appnav :is([data-view="roll"], [data-view="notify"], [d
 body[data-role="admin"] .appnav [data-view="info"] { display: none; }
 body[data-role="swami"] .appnav [data-view="trip"] { order: 1; }
 body[data-role="swami"] .appnav [data-view="info"] { order: 2; }
-body[data-role="swami"] .appnav [data-view="help"] { order: 4; }
+body[data-role="swami"] .appnav [data-view="help"] { order: 5; }
+body[data-role="swami"] .appnav [data-view="rooms"] { order: 4; }
 body[data-role="swami"] .appnav [data-view="food"] { order: 3; }
 body[data-role="admin"] .appnav [data-view="roll"] { order: 1; }
 body[data-role="admin"] .appnav [data-view="trip"] { order: 2; }
 body[data-role="admin"] .appnav [data-view="notify"] { order: 3; }
 body[data-role="admin"] .appnav [data-view="food"] { order: 4; }
-body[data-role="admin"] .appnav [data-view="contacts"] { order: 5; }
-body[data-role="admin"] .appnav [data-view="help"] { order: 6; }
+body[data-role="admin"] .appnav [data-view="rooms"] { order: 5; }
+body[data-role="admin"] .appnav [data-view="contacts"] { order: 6; }
+body[data-role="admin"] .appnav [data-view="help"] { order: 7; }
 body:not([data-role="admin"]) .for-admin, body[data-role="admin"] .for-swami { display: none; }
-/* six tabs fit on a phone: smaller labels that may wrap to two lines */
+/* seven tabs fit on a phone: smaller labels that may wrap to two lines */
 body[data-role="admin"] .appnav button { min-width: 0; padding-left: 2px; padding-right: 2px; }
 body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.15; text-align: center; white-space: normal; }
 .placeholder { border: 2px dashed var(--line); background: transparent; box-shadow: none; }
@@ -631,6 +633,15 @@ body.no-names .gate-form input[name="first"], body.no-names .gate-form input[nam
 .nf-log .nf-l { padding: 4px 0; border-top: 1px solid var(--line); }
 .linklike { background: none; border: 0; padding: 0; color: var(--saffron); text-decoration: underline; font: inherit; cursor: pointer; }
 
+/* Roommates */
+.rm { margin-top: 10px; }
+.rm h3 { margin: 0; font-size: 16px; }
+.rm .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.rm-no { font-size: 24px; font-weight: 800; color: var(--saffron); margin: 2px 0 12px; }
+.rm-list { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; font-size: 16px; }
+.rm-list .me { font-weight: 700; color: var(--saffron); }
+.rm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rm-top input { width: 88px; font: inherit; font-size: 17px; font-weight: 700; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 10px; }
 /* Temple contacts (coordinators) */
 .tc-h { margin: 4px 0 10px; }
 .tc { margin-bottom: 12px; }
@@ -644,3 +655,8 @@ body.no-names .gate-form input[name="first"], body.no-names .gate-form input[nam
 .ms-st { color: var(--green); font-size: 13px; margin-left: 4px; }
 .ms-st.off { color: var(--red); }
 .ms-ask { padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: var(--saffron-soft); }
+/* small phones: seven coordinator tabs, with labels that stay inside their tab */
+@media (max-width: 430px) {
+  body[data-role="admin"] .appnav button { padding-left: 0; padding-right: 0; }
+  body[data-role="admin"] .appnav button span { font-size: 9px; letter-spacing: -.01em; }
+}

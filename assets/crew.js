@@ -200,6 +200,7 @@
       await toGuest(nm, await store.get('members/' + st.uid));
       if (Y.pushOff) await Y.pushOff().catch(() => {}); // guests get no alarms
       localStorage.removeItem(CACHE);
+      localStorage.removeItem('yatra-rooms');
       localStorage.removeItem('yatra-boardBy-' + store.mode);
       localStorage.setItem('yatra-role', 'visitor');
       location.reload(); // nothing a swami could see stays on the screen

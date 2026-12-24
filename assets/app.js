@@ -1,22 +1,22 @@
 // App shell: bottom navigation, install-as-app (PWA), service worker and small toasts.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const views = ['gate', 'roll', 'trip', 'info', 'notify', 'food', 'contacts', 'help'];
+  const views = ['gate', 'roll', 'trip', 'info', 'notify', 'food', 'rooms', 'contacts', 'help'];
   // guest = no trip code yet (sees only the code screen), swami = trip code, admin = coordinator code.
   // visitor = guest code: follows the trip on the map (the Yatra screen) and nothing else.
   // Tab order for each role is set in app.css (.appnav order).
   const TABS = {
     guest: ['gate'],
     visitor: ['trip', 'gate'], // gate: to enter the trip code later
-    swami: ['trip', 'info', 'food', 'help'],
-    admin: ['roll', 'trip', 'notify', 'food', 'contacts', 'help'],
+    swami: ['trip', 'info', 'food', 'rooms', 'help'],
+    admin: ['roll', 'trip', 'notify', 'food', 'rooms', 'contacts', 'help'],
   };
   let role = localStorage.getItem('yatra-role') || 'guest';
   document.body.dataset.role = role;
   const allowed = () => TABS[role] || TABS.guest;
   const home = () => (role === 'admin' ? 'roll' : role === 'swami' || role === 'visitor' ? 'trip' : 'gate'); // the screen the app opens on
 
-  // ---------- views (#roll, #trip, #info, #notify, #food, #contacts, #help) ----------
+  // ---------- views (#roll, #trip, #info, #notify, #food, #rooms, #contacts, #help) ----------
   function show(v) {
     if (v === 'bus') v = role === 'admin' ? 'notify' : 'info'; // old links (#bus) and notifications
     if (!allowed().includes(v)) v = home();

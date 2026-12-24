@@ -94,6 +94,8 @@ Installed apps pick up the new version the next time they're opened with signal.
 - Choose food for each temple in **Food** before it closes.
 - Need help anywhere? **Help → 🆘 Send help alert** (tap twice). Every phone rings; tap **I'm OK now** to cancel.
 
+**Roommates.** Each swami sees only their own room and roommates. Coordinators see every room (**Rooms** tab) and type the hotel's room numbers there. The room list itself lives in Firebase, not in this repo.
+
 **Guests (family and friends at home)**
 - Enter the guest code (no name needed). They see only the Yatra screen: live map, trail and itinerary, and can send prayers. The database refuses them everything else. Coordinators set the code on `tracker.html` → Trip codes.
 

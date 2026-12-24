@@ -6,6 +6,7 @@
 //   places/{id}: {n, ts}                          extra attendance places added on the day
 //   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
 //   food/{stop}: {sponsor, note, by: ms, items: {id: {n, o}}}
+//   contacts/{stop}: {note, list: [{n: name, p: phone, e: email}]}   temple contacts, coordinators only
 //   orders/{stop}/{pid}: {itemId: 1, ...} or {none: 1}
 (function () {
   const T = window.TRIP, S = T.stops, N = S.length, Y = window.Yatra, store = Y.store;
@@ -23,7 +24,7 @@
     uid: null, admin: false, member: !!cache.member, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
     places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
-    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {},
+    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {},
     me: (() => { try { return JSON.parse(localStorage.getItem('yatra-me')); } catch (e) { return null; } })(),
   };
   const listeners = [];
@@ -75,7 +76,7 @@
     keep('food');
     keep('places');
     keep('info', (v) => v || null);
-    if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); } // coordinators only
+    if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); keep('contacts'); } // coordinators only
     keep('orders');
   }
 
@@ -696,8 +697,27 @@
   }
 
   // ---------- render ----------
+  // ---------- temple contacts (coordinators) ----------
+  function renderContacts() {
+    const box = $('contactsBox');
+    if (!box || !st.admin) return;
+    const num = (n) => String(n).replace(/[^\d+]/g, '');
+    box.innerHTML = S.map((s, i) => {
+      if (!s.temple) return '';
+      const c = (st.contacts || {})[i] || {}, list = Object.values(c.list || {});
+      return `<div class="card tc"><h3>🛕 ${esc(s.name)}</h3>
+        <a class="small" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.address || s.city)}" target="_blank" rel="noopener">📍 ${esc(s.address || s.city)}</a>
+        ${c.note ? `<p class="tc-note">${esc(c.note)}</p>` : ''}
+        ${list.map((p) => `<div class="tc-row"><div class="tc-who"><b>${esc(p.n)}</b>${p.p ? `<div class="small">${esc(p.p)}</div>` : ''}${p.e ? `<div class="small">${esc(p.e)}</div>` : ''}</div>
+          ${p.p ? `<a class="btn" href="tel:${esc(num(p.p))}" aria-label="Call ${esc(p.n)}">📞 Call</a>` : ''}
+          ${p.e ? `<a class="btn" href="mailto:${esc(p.e)}" aria-label="Email ${esc(p.n)}">✉️ Email</a>` : ''}</div>`).join('')}
+        ${!list.length && !c.note ? '<p class="small">No contact added yet.</p>' : ''}</div>`;
+    }).join('');
+  }
+
   function renderAll() {
     renderInfo();
+    renderContacts();
     renderRoll();
     renderFood();
     const me = $('meCard');

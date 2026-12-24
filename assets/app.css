@@ -620,3 +620,12 @@ body.no-names .gate-form input[name="first"], body.no-names .gate-form input[nam
 .nf-alarm input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--saffron); }
 .nf-log .nf-l { padding: 4px 0; border-top: 1px solid var(--line); }
 .linklike { background: none; border: 0; padding: 0; color: var(--saffron); text-decoration: underline; font: inherit; cursor: pointer; }
+
+/* Temple contacts (coordinators) */
+.tc-h { margin: 4px 0 10px; }
+.tc { margin-bottom: 12px; }
+.tc h3 { margin: 0 0 4px; }
+.tc-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--saffron-soft); }
+.tc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tc-who { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.tc-row .btn { flex: none; text-decoration: none; color: var(--ink); }

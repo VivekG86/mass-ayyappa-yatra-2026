@@ -613,7 +613,7 @@
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
     if (e.target.closest('[data-rt-set]')) { setReturnTime(); return; }
     if (e.target.closest('[data-rt-clear]')) {
-      store.set('boardBy', null).then(() => { Y.toast('Return time cleared'); }).catch((err) => Y.toast('Could not clear: ' + err.message));
+      clearReturn();
       const i = rb.querySelector('.rt-in'); i.value = ''; delete i.dataset.touched;
       return;
     }
@@ -632,17 +632,32 @@
   rb.addEventListener('change', (e) => { if (e.target.matches('.rt-in')) e.target.dataset.touched = '1'; });
   // coordinators: the time everyone must be back on the bus at the chosen place (every phone counts down to it)
   function setReturnTime() {
-    const inp = rb.querySelector('.rt-in'), v = inp.value;
-    if (!/^\d{2}:\d{2}/.test(v)) { Y.toast('Pick a time first'); inp.focus(); return; }
+    const inp = rb.querySelector('.rt-in'), at = returnMs(inp.value);
+    if (at == null) { Y.toast('Pick a time first'); inp.focus(); return; }
+    const place = curPlace();
+    setReturn(place, placeName(place), at).then((ok) => { if (ok) delete inp.dataset.touched; });
+  }
+  function returnMs(v) { // "HH:MM" → the time today (or tomorrow, e.g. set late at night for the morning)
+    if (!/^\d{2}:\d{2}/.test(v || '')) return null;
     const [h, m] = v.split(':').map(Number);
     const d = new Date();
     d.setHours(h, m, 0, 0);
-    if (d.getTime() < Date.now() - 12 * 3600000) d.setDate(d.getDate() + 1); // e.g. set late at night for the morning
-    const place = curPlace();
-    store.set('boardBy', { i: place, name: placeName(place), at: d.getTime() })
-      .then(() => { delete inp.dataset.touched; Y.toast(`Everyone back on the bus by ${t12(d.getTime())} ✓`); })
-      .catch((err) => Y.toast('Could not set the time: ' + err.message));
+    if (d.getTime() < Date.now() - 12 * 3600000) d.setDate(d.getDate() + 1);
+    return d.getTime();
   }
+  // Set by hand (m: 1): the bus phone keeps it instead of the planned time. c = where the bus was when it was set.
+  const byHand = (o) => Object.assign(o, { m: 1, ts: Date.now(), c: Y.currentStop(st.progress, N) + '/' + Y.nextStop(st.progress, N) });
+  function setReturn(i, name, at) {
+    return store.set('boardBy', byHand({ i: String(i), name: name || '', at }))
+      .then(() => { Y.toast(`Everyone back on the bus by ${t12(at)} ✓`); return true; })
+      .catch((err) => { Y.toast('Could not set the time: ' + err.message); return false; });
+  }
+  function clearReturn() { // at 0 = no return time (kept as a record, so the bus phone does not put the planned time back)
+    const b = st.boardBy || { i: curPlace(), name: '' };
+    return store.set('boardBy', byHand({ i: String(b.i), name: b.name || '', at: 0 }))
+      .then(() => Y.toast('Return time cleared for everyone ✓')).catch((err) => Y.toast('Could not clear: ' + err.message));
+  }
+  Object.assign(Y.crew, { setReturn, clearReturn, returnMs });
   // coordinators: move a name up or down; the order is saved for every phone
   function move(pid, d) {
     const list = people().map(([p]) => p), i = list.indexOf(pid), j = i + d;

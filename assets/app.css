@@ -289,8 +289,12 @@ body.app .page { flex: 1; min-height: 0; overflow-y: auto; }
 .appnav button.on i { filter: none; opacity: 1; }
 
 .board-bar {
-  flex: none; border: 0; width: 100%; text-align: center; padding: 8px 12px; font-size: 14px; color: #fff; background: var(--green);
+  flex: none; width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 14px; color: #fff; background: var(--green);
 }
+.board-bar[hidden] { display: none; }
+.board-bar button { font: inherit; color: #fff; background: none; border: 0; padding: 4px 0; cursor: pointer; }
+#boardBarText { flex: 1; min-width: 0; text-align: left; }
+#boardBarOn { flex: none; font-weight: 700; padding: 6px 10px; border: 1px solid rgba(255,255,255,.75); border-radius: 999px; }
 .board-bar.amber { background: var(--amber); }
 .board-bar.red { background: var(--red); }
 .board-bar.late { background: var(--red); animation: flash 1s infinite; }
@@ -320,6 +324,11 @@ body[data-view="bus"] .board-bar { display: none; }
 .board.late { border-color: var(--red); background: #fdf0ee; } .board.late .bt-count { color: var(--red); font-size: 24px; animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .35; } }
 .big.go { background: var(--green); margin-top: 12px; }
+.btn.onbus { margin-top: 14px; width: 100%; }
+.board-ctl { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
+.board-ctl .rt-row { margin-top: 8px; flex-wrap: wrap; }
+.board-ctl [data-more] { flex: 1; }
+.board-ctl #bcClear { flex: 1 0 100%; color: var(--red); }
 .aboard { margin-top: 12px; font-weight: 700; color: var(--green); }
 .alert-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .alert-row > div { flex: 1; }

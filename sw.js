@@ -1,5 +1,5 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v35';
+const VERSION = 'yatra-v36';
 const SHELL = [
   './', 'index.html', 'tracker.html', 'paused.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/config.js', 'assets/itinerary.js', 'assets/route.js', 'assets/common.js',
@@ -14,6 +14,7 @@ const CDN = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js',
 ];
 const TILES = 'yatra-tiles';
+const STATE = 'yatra-state'; // "I'm already on the bus", written by bustime.js
 const MAX_TILES = 600;
 
 self.addEventListener('install', (e) => {
@@ -23,7 +24,7 @@ self.addEventListener('install', (e) => {
   ])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== TILES).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && k !== TILES && k !== STATE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -80,12 +81,29 @@ self.addEventListener('push', (e) => {
     data: { url: d.url || (d.kind === 'help' ? './#help' : './#bus') },
   };
   e.waitUntil(Promise.all([
-    self.registration.showNotification(title, opts),
+    onBus(d.key).then((on) => {
+      if (on) { // phones require every push to show something, so show a quiet note instead of the alarm
+        opts.body = 'You are marked on the bus ✓ Nothing to do.';
+        opts.requireInteraction = false; opts.renotify = false; opts.silent = true; delete opts.vibrate;
+      }
+      return self.registration.showNotification(on ? '🚌 Bus time' : title, opts);
+    }),
     // if the app is open, let it ring its own alarm too
     self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then((cs) => cs.forEach((c) => c.postMessage({ type: 'push', kind: d.kind, title, body: opts.body, alarm: !!d.alarm, key: d.key }))),
   ]));
 });
+
+// did this phone say "I'm already on the bus" for this bus-time reminder? key = place-time-minutes
+async function onBus(key) {
+  try {
+    const m = /^(.+)-(\d+)-(0|5|15)$/.exec(key || '');
+    if (!m) return false;
+    const r = await (await caches.open(STATE)).match('onbus');
+    const v = r && (await r.json());
+    return !!v && String(v.i) === m[1] && Math.abs(v.at - Number(m[2])) <= 30 * 60000;
+  } catch (err) { return false; }
+}
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

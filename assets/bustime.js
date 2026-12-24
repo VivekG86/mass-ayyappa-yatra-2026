@@ -1,5 +1,6 @@
 // Bus time: "be back on the bus by …" countdown, alarm sound, and phone notifications (web push).
 // The bus phone (tracker.html) publishes trips/<id>/boardBy = {i, name, at} while the bus is parked at a stop.
+// Coordinators can change or clear it by hand ({…, m: 1}; at 0 = cleared), see setReturn in crew.js.
 // The free push worker (push-worker/) reads the same value every minute and sends the reminders
 // 15 min before, 5 min before and at the time, so phones get them even when locked.
 (function () {
@@ -15,6 +16,8 @@
   store.on('boardBy', (v) => {
     bb = v;
     localStorage.setItem('yatra-boardBy-' + store.mode, JSON.stringify(v));
+    if (last && last.bus && !$('alarm').hidden && (!active() || bb.at !== last.at)) stopAlarm(); // cleared or moved while ringing
+    if (!active()) closeNotes();
     render();
   });
   let progress = Y.normalize(null);
@@ -32,8 +35,35 @@
   const allAboard = () => {
     const a = (crew().att || {})[bb.i] || {};
     const m = myPids();
-    return m.length > 0 && m.every((p) => a[p]);
+    return m.length > 0 && m.every((p) => a[p] > bb.at - 12 * 3600000); // ticks from an earlier day don't count
   };
+  // "I'm already on the bus": quiets this phone for this stop. It stays on if the time moves a little
+  // (up to 30 minutes); a very different time rings again. Kept on this phone only; attendance stays with the coordinators.
+  const ONBUS = 'yatra-onbus', NEAR = 30 * 60000;
+  let onBus = null; // {i, at}
+  try { onBus = JSON.parse(localStorage.getItem(ONBUS)); } catch (e) { /* none */ }
+  const saidAboard = () => !!(bb && onBus && String(onBus.i) === String(bb.i) && Math.abs(bb.at - onBus.at) <= NEAR);
+  const aboard = () => saidAboard() || allAboard();
+  const onBusLabel = () => (myPids().length > 1 ? 'We are all on the bus' : 'I’m already on the bus');
+  function setOnBus(yes) {
+    onBus = yes && bb ? { i: String(bb.i), at: bb.at } : null;
+    localStorage.setItem(ONBUS, JSON.stringify(onBus));
+    if (window.caches) { // the service worker reads this, so a reminder that arrives later stays quiet
+      caches.open('yatra-state').then((c) => c.put('onbus', new Response(JSON.stringify(onBus)))).catch(() => {});
+    }
+    if (yes) {
+      clearTimeout(snoozeT);
+      stopAlarm();
+      closeNotes();
+      Y.toast('✓ On the bus — this phone will not ring for this stop', 5000);
+    }
+    render();
+  }
+  function closeNotes() { // bus-time notifications still showing on this phone
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration().then((r) => (r && r.getNotifications ? r.getNotifications() : []))
+      .then((ns) => ns.forEach((n) => { if (/^board-/.test(n.tag)) n.close(); })).catch(() => {});
+  }
   function left(ms) {
     if (ms <= 0) return '0:00';
     const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
@@ -44,38 +74,69 @@
 
   // ---------- screens ----------
   function render() {
-    const card = $('boardCard');
+    const card = $('boardCard'), main = $('boardMain');
     if (!active()) {
       card.className = 'card board';
-      card.innerHTML = `<div class="label">Bus time</div><div class="bt-none">No return time right now</div>
+      main.innerHTML = `<div class="label">Bus time</div><div class="bt-none">No return time right now</div>
         <p class="small">When the bus parks at a stop, the time to be back on the bus shows here with a countdown. The alarm rings when it is time.</p>`;
     } else {
       const ms = bb.at - Date.now();
-      const aboard = allAboard();
-      card.className = 'card board ' + level(ms);
-      card.innerHTML = `<div class="label">Be back on the bus by</div>
+      const on = aboard();
+      card.className = 'card board ' + (on ? 'green' : level(ms));
+      main.innerHTML = `<div class="label">Be back on the bus by</div>
         <div class="bt-time">${t12(bb.at)}</div>
         <div class="bt-stop">at ${esc(bb.name || (S[bb.i] && S[bb.i].name) || '')}</div>
-        <div class="bt-count" id="btCount">${ms > 0 ? left(ms) : 'Time’s up — please return now!'}</div>
-        ${ms > 0 ? '<div class="small">left</div>' : ''}
+        <div class="bt-count" ${on ? '' : 'id="btCount"'}>${on ? '✓ On the bus' : ms > 0 ? left(ms) : 'Time’s up — please return now!'}</div>
+        ${ms > 0 && !on ? '<div class="small">left</div>' : ''}
         ${busOn() ? '' : '<div class="small">🔕 Bus alerts are switched off by the coordinators. This phone will not ring.</div>'}
-        ${myPids().length && aboard ? '<div class="aboard">✓ The coordinators have marked you on the bus</div>' : ''}`;
+        ${allAboard() ? '<div class="aboard">✓ The coordinators have marked you on the bus</div>'
+          : on ? '<div class="small">This phone will not ring for this stop.</div><button type="button" class="btn onbus" data-onbus="0">I’m not on the bus</button>'
+            : `<button type="button" class="btn primary onbus" data-onbus="1">✅ ${onBusLabel()}</button>`}`;
     }
+    renderCtl();
     renderBar();
     renderPush();
     renderInstall();
   }
+  $('boardMain').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-onbus]');
+    if (b) setOnBus(b.dataset.onbus === '1');
+  });
+
+  // coordinators: change or clear the return time right here (Attendance has the same, per place)
+  const ctlIn = $('bcTime');
+  function renderCtl() {
+    $('boardCtl').hidden = !(crew().admin && active());
+    if (document.activeElement !== ctlIn && !ctlIn.dataset.touched && active()) {
+      ctlIn.value = new Date(bb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: T.tz });
+    }
+  }
+  ctlIn.oninput = () => { ctlIn.dataset.touched = '1'; };
+  $('bcSet').onclick = () => {
+    const at = Y.crew.returnMs(ctlIn.value);
+    if (at == null) { Y.toast('Pick a time first'); return; }
+    delete ctlIn.dataset.touched;
+    Y.crew.setReturn(bb.i, bb.name, at);
+  };
+  document.querySelectorAll('[data-more]').forEach((b) => (b.onclick = () => {
+    delete ctlIn.dataset.touched;
+    Y.crew.setReturn(bb.i, bb.name, Math.ceil(Math.max(bb.at, Date.now()) / 60000) * 60000 + b.dataset.more * 60000);
+  }));
+  $('bcClear').onclick = () => { delete ctlIn.dataset.touched; Y.crew.clearReturn(); };
+
   function renderBar() {
     const bar = $('boardBar');
-    if (!active()) { bar.hidden = true; return; }
+    if (!active() || aboard()) { bar.hidden = true; return; }
     const ms = bb.at - Date.now();
     bar.hidden = false;
     bar.className = 'board-bar ' + level(ms);
-    bar.innerHTML = ms > 0
+    $('boardBarOn').textContent = '✓ On the bus';
+    $('boardBarText').innerHTML = ms > 0
       ? `⏰ Back on the bus by <b>${t12(bb.at)}</b> · ${left(ms)} left`
       : `🚌 <b>Time to return to the bus!</b> (${t12(bb.at)})`;
   }
-  $('boardBar').onclick = () => Y.showView('bus');
+  $('boardBarText').onclick = () => Y.showView('bus');
+  $('boardBarOn').onclick = () => setOnBus(true); // the bar's buttons stay in place while its text updates
 
   // ---------- sound ----------
   // Sounds are built in the browser (no files to download) and "unlocked" on the first tap,
@@ -198,6 +259,8 @@
     clearTimeout(snoozeT);
     last = { title, body, test, bus, at: bb && bb.at };
     $('alarmSnooze').hidden = false;
+    $('alarmOnBus').hidden = !(bus && active());
+    $('alarmOnBus').textContent = '✅ ' + onBusLabel();
     $('alarmTitle').textContent = title || 'Time to return to the bus!';
     $('alarmBody').textContent = body || '';
     $('alarm').hidden = false;
@@ -223,6 +286,7 @@
     }
     Y.toast(text, 8000);
   }
+  $('alarmOnBus').onclick = () => setOnBus(true);
   $('alarmStop').onclick = () => { clearTimeout(snoozeT); stopAlarm(); };
   // Snooze: quiet now, ring again in 2 minutes, unless the return time was cleared/changed or the coordinators marked this phone's people on the bus
   $('alarmSnooze').onclick = () => {
@@ -230,8 +294,7 @@
     const l = last;
     clearTimeout(snoozeT);
     snoozeT = setTimeout(() => {
-      if (l.bus && !busOn()) return;
-      if (!l.test && !(active() && bb.at === l.at && !(myPids().length && allAboard()))) return;
+      if (l.bus && !(busOn() && active() && bb.at === l.at && !aboard())) return;
       startAlarm(l.title, l.body, l.test, l.bus);
     }, SNOOZE_MIN * 60000);
     Y.toast(`😴 Snoozed — the alarm rings again at ${t12(Date.now() + SNOOZE_MIN * 60000)}`, 5000);
@@ -254,13 +317,13 @@
     if (c && active()) {
       const ms = bb.at - Date.now();
       c.textContent = ms > 0 ? left(ms) : 'Time’s up — please return now!';
-      const lv = 'card board ' + level(ms);
+      const lv = 'card board ' + level(ms); // (no countdown while marked on the bus)
       if ($('boardCard').className !== lv) render();
     }
     if (active()) renderBar(); else if (!$('boardBar').hidden) render();
     if (!active() || !busOn()) return;
     const now = Date.now(), name = bb.name || S[bb.i].name;
-    if (myPids().length && allAboard()) return; // already on the bus: no need to remind
+    if (aboard()) return; // already on the bus: no need to remind
     for (const m of REMIND) {
       const t = bb.at - m * 60000, k = `${bb.i}-${bb.at}-${m}`;
       if (now >= t && now < t + 2 * 60000 && !fired[k]) {
@@ -284,7 +347,9 @@
       if (d.type !== 'push' || d.kind === 'help') return; // help alerts are rung by help.js
       if (d.key && fired[d.key]) return;
       if (d.key) markFired(d.key);
-      if (d.alarm) startAlarm(d.title, d.body); else chime(d.body || d.title);
+      const isBus = /-\d+-(0|5|15)$/.test(d.key || ''); // a bus-time reminder, not a coordinator's message
+      if (isBus && aboard()) return;
+      if (d.alarm) startAlarm(d.title, d.body, false, isBus); else chime(d.body || d.title);
     });
   }
 

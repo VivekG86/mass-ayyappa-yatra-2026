@@ -5,6 +5,8 @@
   const err = (m) => { $('err').textContent = m || ''; };
   let progress = Y.normalize(null);
   let schedule = {};
+  let board = null; // the published bus time
+  const loaded = { board: false, progress: false, schedule: false };
   let timer = null, sharing = false, wakeLock = null, lastSent = null, lastTrail = null, count = 0, lastFix = null, nextAt = 0;
   const everyMs = () => parseInt($('everyMin').value, 10) * 60000;
   $('everyMin').value = localStorage.getItem('yatra-every') || '5';
@@ -23,8 +25,10 @@
     $('uid').textContent = id;
     $('startBtn').disabled = false;
     $('nowBtn').disabled = false;
-    store.onProgress((p) => { progress = Y.normalize(p); renderStops(); renderEditors(); publishBoardBy(); });
-    store.onSchedule((s) => { schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); publishBoardBy(); });
+    // publish the bus time only once all three are known, so opening this page never wipes a time set by hand
+    Y.store.on('boardBy', (v) => { const first = !loaded.board; board = v; loaded.board = true; if (v && v.m) lastBoard = undefined; if (first) publishBoardBy(); });
+    store.onProgress((p) => { loaded.progress = true; progress = Y.normalize(p); renderStops(); renderEditors(); publishBoardBy(); });
+    store.onSchedule((s) => { loaded.schedule = true; schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); publishBoardBy(); });
     if (localStorage.getItem('yatra-sharing') === '1') start(); // resume after a reload
   });
   store.onConnected((on) => { $('kNet').textContent = on ? 'Online' : 'Offline — updates will be sent when signal returns'; });
@@ -121,9 +125,17 @@
 
   // "Be back on the bus by": while the bus is parked at a stop, its departure time.
   // The app shows the countdown/alarm from this, and the push service sends reminders from it.
+  // A time set or cleared by hand (m) wins while the bus stays at that stop, for up to 6 hours after it;
+  // saving a new planned departure here (force) replaces it.
   let lastBoard;
-  function publishBoardBy() {
+  function heldByHand(cur) {
+    return board && board.m && Date.now() < Math.max(board.at || 0, board.ts || 0) + 6 * 3600000
+      && (String(board.i) === String(cur) || board.c === cur + '/' + Y.nextStop(progress, N));
+  }
+  function publishBoardBy(force) {
+    if (!loaded.board || !loaded.progress || !loaded.schedule) return;
     const cur = Y.currentStop(progress, N);
+    if (!force && heldByHand(cur)) { lastBoard = undefined; return; }
     const v = cur >= 0 && cur < N - 1 && S[cur].depart ? { i: cur, name: S[cur].name, at: Date.parse(S[cur].depart) } : null;
     const j = JSON.stringify(v);
     if (j === lastBoard) return;
@@ -173,10 +185,11 @@
     if (ok) setTimeout(() => { if ($('editMsg').textContent === text) $('editMsg').textContent = ''; }, 4000);
   }
   function saveSchedule(next, okText) {
+    const cur = Y.currentStop(progress, N), before = cur >= 0 && S[cur].depart;
     schedule = next;
     Y.applySchedule(S, schedule);
     renderEditors();
-    publishBoardBy();
+    publishBoardBy(cur >= 0 && Date.parse(S[cur].depart) !== Date.parse(before));
     store.setSchedule(schedule).then(() => editMsg(okText, true)).catch((e) => editMsg('Could not save: ' + e.message));
   }
 

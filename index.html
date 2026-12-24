@@ -29,7 +29,7 @@
     <button id="shareBtn" class="btn-ghost" type="button">Share</button>
   </header>
 
-  <button id="boardBar" class="board-bar" type="button" hidden></button>
+  <div id="boardBar" class="board-bar" hidden><button type="button" id="boardBarText"></button><button type="button" id="boardBarOn"></button></div>
 
   <section class="view page gate" id="view-gate" hidden>
     <div class="card gate-card">
@@ -128,7 +128,14 @@
   <div id="busPanel" hidden>
     <div>
       <div class="card" id="meCard"></div>
-      <div class="card board" id="boardCard"></div>
+      <div class="card board" id="boardCard">
+        <div id="boardMain"></div>
+        <div id="boardCtl" class="board-ctl" hidden>
+          <label for="bcTime"><b>Change the time</b> <span class="small">(for everyone)</span></label>
+          <div class="rt-row"><input id="bcTime" class="rt-in" type="time" required><button type="button" class="btn primary small-btn" id="bcSet">Save</button></div>
+          <div class="rt-row"><button type="button" class="btn small-btn" data-more="10">+10 min</button><button type="button" class="btn small-btn" data-more="30">+30 min</button><button type="button" class="btn small-btn" id="bcClear">Turn off for everyone</button></div>
+        </div>
+      </div>
       <div class="card" id="alertCard">
         <h2>Alarms &amp; notifications</h2>
         <div class="alert-row">
@@ -191,6 +198,7 @@
       <div class="alarm-title" id="alarmTitle">Time to return to the bus!</div>
       <div class="alarm-body" id="alarmBody"></div>
       <button type="button" class="big" id="alarmStop">OK — I'm coming 🙏</button>
+      <button type="button" class="btn" id="alarmOnBus" hidden>✅ I’m already on the bus</button>
       <button type="button" class="btn" id="alarmSnooze">😴 Snooze 2 minutes</button>
     </div>
   </div>

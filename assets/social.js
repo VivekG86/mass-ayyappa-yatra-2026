@@ -5,11 +5,12 @@
   const $ = (id) => document.getElementById(id);
   const LIVE = window.Yatra.store.mode === 'live';
   const loadedAt = Date.now();
-  let ref = null;
+  let ref = null, skew = 0; // skew: server clock minus this phone's clock
 
   // ---------- floating emojis ----------
   function float(e, label) {
     const box = $('floaters');
+    if (document.hidden || !box.offsetParent) return; // Trip screen not showing: nothing to animate
     if (box.childElementCount > 40) return; // keep it light if many arrive at once
     const el = document.createElement('div');
     el.className = 'floater';
@@ -39,6 +40,7 @@
 
   // ---------- reactions ----------
   let total = 0, lastSend = 0;
+  let guest = false, seenTotal = null, ownTaps = 0;
   const mine = new Set();
   function showCount() {
     $('reactCount').innerHTML = total
@@ -60,6 +62,7 @@
     const n = myName();
     if (n) r.n = n;
     ref.child('reactions/' + k).set(r).catch(() => {});
+    ownTaps++;
     ref.child('counts/total').transaction((v) => (v || 0) + 1).catch(() => {});
   }
 
@@ -67,11 +70,23 @@
   if (LIVE) {
     ref = firebase.database().ref('trips/' + T.id);
     const store = window.Yatra.store;
-    store.on('counts/total', (v) => { total = v || 0; showCount(); });
+    firebase.database().ref('.info/serverTimeOffset').on('value', (s) => { skew = s.val() || 0; });
+    store.on('counts/total', (v) => {
+      total = v || 0;
+      showCount();
+      // Guests may not read who sent what (it has first names), only the count: show a 🙏 for each new prayer.
+      if (seenTotal != null && total > seenTotal) {
+        const added = total - seenTotal, own = Math.min(ownTaps, added);
+        ownTaps -= own;
+        if (guest) for (let i = 0; i < Math.min(added - own, 5); i++) setTimeout(() => float('🙏', ''), i * 250);
+      }
+      seenTotal = Math.max(seenTotal || 0, total);
+    });
     store.listen('reactions', (s) => {
-      const r = s.val();
-      if (mine.has(s.key) || !r || !r.ts || r.ts < loadedAt - 5000) return;
+      guest = false;
+      const r = s.val(), now = Date.now() + skew;
+      if (mine.has(s.key) || !r || !r.ts || r.ts < loadedAt + skew - 5000 || r.ts < now - 60000) return; // only new ones
       float(r.e, r.n || '');
-    }, { event: 'child_added', limit: 1 });
+    }, { event: 'child_added', limit: 20, onErr: () => { guest = true; } });
   }
 })();

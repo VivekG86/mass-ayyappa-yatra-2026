@@ -60,10 +60,6 @@
     $('startBtn').textContent = 'Stop sharing';
     $('startBtn').classList.add('stop');
     $('kShare').textContent = 'On — reading GPS…';
-    if (!Object.keys(progress.arrived).length) {
-      progress.arrived[0] = Date.now();
-      saveProgress();
-    }
     keepAwake();
   }
   function stop() {
@@ -119,7 +115,8 @@
         store.pushTrail({ lat: +pos[0].toFixed(5), lng: +pos[1].toFixed(5) });
         lastTrail = { pos, t: now };
       }
-      if (Y.autoProgress(progress, pos, S, now)) saveProgress();
+      if (now >= Y.opensAt() && loaded.progress && sharing && !Object.keys(progress.arrived).length) { progress.arrived[0] = now; saveProgress(); }
+      else if (now >= Y.opensAt() && Y.autoProgress(progress, pos, S, now)) saveProgress();
     }
   }
 

@@ -52,6 +52,9 @@
     for (let i = 0; i < n; i++) if (p.arrived[i] == null) return i;
     return -1;
   }
+  // Before this, a shared location is only a test: it must not start the trip. (3 hours before the planned departure)
+  const opensAt = () => { const s = window.TRIP.stops[0]; return Date.parse((s._orig || s).depart) - 3 * 3600000; };
+
   // Apply a new GPS fix. Returns true when progress changed.
   function autoProgress(p, pos, stops, now) {
     const n = stops.length;
@@ -120,6 +123,6 @@
       : { cls: 'early', text: fmtMins(d.mins) + ' early' };
   }
 
-  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule,
+  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, opensAt, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule,
     planned, stopDelay, tripDelay, lagLabel };
 })();

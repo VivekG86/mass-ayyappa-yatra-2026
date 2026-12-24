@@ -129,8 +129,11 @@
   const state = { live: null, progress: Y.normalize(null), trail: [] };
 
   function render() {
-    const p = state.progress, live = state.live;
+    const p = state.progress;
     const cur = Y.currentStop(p, N), nx = Y.nextStop(p, N);
+    const notStarted = !Object.keys(p.arrived).length && p.departed[0] == null;
+    // an old location from a test before the trip is not shown
+    const live = notStarted && state.live && (state.live.ts < Y.opensAt() && Date.now() - state.live.ts > STALE_MS) ? null : state.live;
     const stale = live && Date.now() - live.ts > STALE_MS;
 
     // live pill
@@ -145,7 +148,7 @@
       vanMarker.getElement() && vanMarker.getElement().firstChild.classList.toggle('stale', !!stale);
       if (Date.now() > pausedUntil) map.setView([live.lat, live.lng], firstFix ? 11 : map.getZoom(), { animate: !firstFix });
       firstFix = false;
-    }
+    } else vanMarker.remove();
 
     // distance / ETA to next stop along the route
     let remain = null, along = null;
@@ -168,7 +171,7 @@
       $('nowLabel').textContent = 'Completed';
       $('nowHeadline').textContent = 'Yatra complete — Swamiye Saranam! 🙏';
       meta.push(`Back in Troy at <b>${Y.fmtTime(new Date(p.arrived[N - 1]).toISOString(), T.tz)}</b>`);
-    } else if (!live && !Object.keys(p.arrived).length && p.departed[0] == null) {
+    } else if (notStarted) {
       $('nowLabel').textContent = 'Starts ' + Y.fmtDay(S[0].depart, T.tz);
       $('nowHeadline').textContent = 'Depart ' + Y.fmtTime(S[0].depart, T.tz);
       const ms = new Date(S[0].depart) - Date.now();
@@ -345,6 +348,7 @@
     store.on('schedule', (v) => { Y.applySchedule(S, v); render(); });
     store.listen('trail', (snap) => {
       const v = snap.val();
+      if (v.ts && v.ts < Y.opensAt()) return; // test points from before the trip
       state.trail.push([v.lat, v.lng]);
       trailLine.addLatLng([v.lat, v.lng]);
     }, { event: 'child_added', limit: 4000 });

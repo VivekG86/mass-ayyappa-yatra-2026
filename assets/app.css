@@ -629,3 +629,8 @@ body.no-names .gate-form input[name="first"], body.no-names .gate-form input[nam
 .tc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tc-who { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
 .tc-row .btn { flex: none; text-decoration: none; color: var(--ink); }
+
+/* Master switches (coordinators) */
+.ms-st { color: var(--green); font-size: 13px; margin-left: 4px; }
+.ms-st.off { color: var(--red); }
+.ms-ask { padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: var(--saffron-soft); }

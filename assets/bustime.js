@@ -20,7 +20,11 @@
   let progress = Y.normalize(null);
   store.on('progress', (p) => { progress = Y.normalize(p); render(); });
   // planned-time edits are applied to the stops by viewer.js; the list refreshes every minute
-  Y.crew.onChange(() => render());
+  const busOn = () => Y.crew.isOn('bus'); // the coordinators' master switch
+  Y.crew.onChange(() => {
+    render();
+    if (!busOn() && last && last.bus && !$('alarm').hidden) stopAlarm(); // switched off while ringing
+  });
 
   const active = () => bb && bb.at && Date.now() < bb.at + 30 * 60000;
   const crew = () => Y.crew.state;
@@ -54,6 +58,7 @@
         <div class="bt-stop">at ${esc(bb.name || (S[bb.i] && S[bb.i].name) || '')}</div>
         <div class="bt-count" id="btCount">${ms > 0 ? left(ms) : 'Time’s up — please return now!'}</div>
         ${ms > 0 ? '<div class="small">left</div>' : ''}
+        ${busOn() ? '' : '<div class="small">🔕 Bus alerts are switched off by the coordinators. This phone will not ring.</div>'}
         ${myPids().length && aboard ? '<div class="aboard">✓ The coordinators have marked you on the bus</div>' : ''}`;
     }
     renderBar();
@@ -189,9 +194,9 @@
 
   let alarmStopT = null, snoozeT = null, last = null;
   const SNOOZE_MIN = 2;
-  function startAlarm(title, body, test) {
+  function startAlarm(title, body, test, bus) { // bus: the automatic return-time alarm
     clearTimeout(snoozeT);
-    last = { title, body, test, at: bb && bb.at };
+    last = { title, body, test, bus, at: bb && bb.at };
     $('alarmSnooze').hidden = false;
     $('alarmTitle').textContent = title || 'Time to return to the bus!';
     $('alarmBody').textContent = body || '';
@@ -225,8 +230,9 @@
     const l = last;
     clearTimeout(snoozeT);
     snoozeT = setTimeout(() => {
+      if (l.bus && !busOn()) return;
       if (!l.test && !(active() && bb.at === l.at && !(myPids().length && allAboard()))) return;
-      startAlarm(l.title, l.body, l.test);
+      startAlarm(l.title, l.body, l.test, l.bus);
     }, SNOOZE_MIN * 60000);
     Y.toast(`😴 Snoozed — the alarm rings again at ${t12(Date.now() + SNOOZE_MIN * 60000)}`, 5000);
   };
@@ -252,7 +258,7 @@
       if ($('boardCard').className !== lv) render();
     }
     if (active()) renderBar(); else if (!$('boardBar').hidden) render();
-    if (!active()) return;
+    if (!active() || !busOn()) return;
     const now = Date.now(), name = bb.name || S[bb.i].name;
     if (myPids().length && allAboard()) return; // already on the bus: no need to remind
     for (const m of REMIND) {
@@ -265,7 +271,7 @@
     const k0 = `${bb.i}-${bb.at}-0`;
     if (now >= bb.at && now < bb.at + 5 * 60000 && !fired[k0]) {
       markFired(k0);
-      startAlarm('Time to return to the bus!', `The bus leaves ${name} at ${t12(bb.at)}. Please come back now 🙏`);
+      startAlarm('Time to return to the bus!', `The bus leaves ${name} at ${t12(bb.at)}. Please come back now 🙏`, false, true);
     }
   }
   setInterval(tick, 1000);

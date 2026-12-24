@@ -164,3 +164,52 @@
   window.addEventListener('yatra:view', (e) => { if (e.detail === 'notify') { renderList(); loadReach(); } });
   setInterval(() => { if (!box.closest('.view').hidden) loadReach(); }, 60000);
 })();
+
+// Coordinators: master switches for SOS and bus alerts. They apply to every phone; the database refuses new
+// SOS alerts and the push service sends no bus alerts while a switch is off.
+(function () {
+  const Y = window.Yatra, box = document.getElementById('masterBox');
+  if (!box || !Y.crew) return;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const when = (ms) => new Date(ms).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: window.TRIP.tz });
+  const ITEMS = [
+    { k: 'sos', name: '🆘 SOS alerts', on: 'Swamis can send a help alert, and every phone rings.', off: 'Nobody can send a help alert, and no phone rings for one.', ask: 'Turn SOS off for everyone? Swamis will be told to call a coordinator or 911.' },
+    { k: 'bus', name: '🚌 Bus alerts', on: 'Return-time reminders and the alarm go to every phone.', off: 'No reminders or alarm. Phones still show the return time.', ask: 'Turn bus alerts off for everyone? No phone will remind or ring at the return time.' },
+  ];
+  let asking = null, saving = null;
+  function render() {
+    const st = Y.crew.state;
+    if (!st.admin) { box.innerHTML = ''; return; }
+    const log = (st.settings || {}).log || {};
+    box.innerHTML = '<h2>Master switches</h2><p class="small">These change it for everyone, not just this phone.</p>' + ITEMS.map((x) => {
+      const on = Y.crew.isOn(x.k), l = log[x.k];
+      return `<div class="alert-row"><div><b>${x.name}</b> <b class="ms-st ${on ? '' : 'off'}">${on ? 'On' : 'OFF'}</b>
+          <div class="small">${on ? x.on : x.off}${l ? `<br>Turned ${on ? 'on' : 'off'} by ${esc(l.n)}, ${when(l.ts)}` : ''}</div></div>
+        <label class="switch"><input type="checkbox" data-ms="${x.k}" aria-label="${x.name}" ${on ? 'checked' : ''} ${saving ? 'disabled' : ''}><span></span></label></div>
+        ${asking === x.k ? `<div class="ms-ask"><div>${x.ask}</div><div class="row"><button type="button" class="btn primary" data-ms-off="${x.k}">Turn off</button><button type="button" class="btn" data-ms-keep>Keep on</button></div></div>` : ''}`;
+    }).join('');
+  }
+  function save(k, on) {
+    const me = Y.crew.state.me, n = (me ? `${me.f} ${me.l || ''}`.trim() : 'a coordinator').slice(0, 60);
+    asking = null; saving = k;
+    render();
+    const slow = setTimeout(() => Y.toast('Not saved yet: waiting for a signal…', 6000), 6000);
+    Y.store.update('settings', { [k]: on, ['log/' + k]: { n, ts: Date.now() } })
+      .then(() => Y.toast(`${k === 'sos' ? 'SOS' : 'Bus'} alerts ${on ? 'on ✓' : 'off'} for everyone`, 5000))
+      .catch((e) => Y.toast('Could not save: ' + e.message, 6000))
+      .finally(() => { clearTimeout(slow); saving = null; render(); });
+  }
+  box.addEventListener('change', (e) => {
+    const k = e.target.dataset.ms;
+    if (!k) return;
+    if (e.target.checked) save(k, true);
+    else { asking = k; render(); } // turning off needs a second tap
+  });
+  box.addEventListener('click', (e) => {
+    const off = e.target.closest('[data-ms-off]');
+    if (off) save(off.dataset.msOff, false);
+    else if (e.target.closest('[data-ms-keep]')) { asking = null; render(); }
+  });
+  Y.crew.onChange(render);
+  render();
+})();

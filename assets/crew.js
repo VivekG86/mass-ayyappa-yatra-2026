@@ -7,6 +7,7 @@
 //   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
 //   food/{stop}: {sponsor, note, by: ms, items: {id: {n, o}}}
 //   contacts/{stop}: {note, list: [{n: name, p: phone, e: email}]}   temple contacts, coordinators only
+//   settings: {sos, bus: false = off for everyone, log/{sos|bus}: {n: who, ts}}   master switches
 //   orders/{stop}/{pid}: {itemId: 1, ...} or {none: 1}
 (function () {
   const T = window.TRIP, S = T.stops, N = S.length, Y = window.Yatra, store = Y.store;
@@ -24,7 +25,7 @@
     uid: null, admin: false, member: !!cache.member, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
     places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
-    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {},
+    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {}, settings: cache.settings || {},
     me: (() => { try { return JSON.parse(localStorage.getItem('yatra-me')); } catch (e) { return null; } })(),
   };
   const listeners = [];
@@ -34,6 +35,8 @@
     names: (pids) => pids.map((p) => (st.people[p] ? st.people[p].n : '?')),
     joinHtml: (k) => joinHtml(k),
     checkIn,
+    // the coordinators' master switches: on unless a coordinator turned it off ('sos' or 'bus')
+    isOn: (k) => (st.settings || {})[k] !== false,
   };
   function changed() { renderAll(); listeners.forEach((f) => f(st)); }
 
@@ -76,6 +79,7 @@
     keep('food');
     keep('places');
     keep('info', (v) => v || null);
+    keep('settings');
     if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); keep('contacts'); } // coordinators only
     keep('orders');
   }

@@ -183,7 +183,7 @@
         "help": {
           ".read": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
           "$id": {
-            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists()) && (data.exists() ? (data.child('uid').val() === auth.uid || (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())) : newData.child('uid').val() === auth.uid)",
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists()) && (data.exists() ? (data.child('uid').val() === auth.uid || (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())) : (newData.child('uid').val() === auth.uid && root.child('trips/mass2026/settings/sos').val() !== false))",
             ".validate": "newData.hasChildren(['uid', 'n', 'ts'])",
             "uid": {
               ".validate": "newData.isString() && newData.val() === (data.exists() ? data.val() : auth.uid)"
@@ -241,7 +241,7 @@
             "ts"
           ],
           "$id": {
-            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists()) && !data.exists()",
+            ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists()) && !data.exists() && root.child('trips/mass2026/settings/sos').val() !== false",
             ".validate": "newData.hasChildren(['ts']) && newData.child('ts').val() === now",
             "ts": {
               ".validate": "newData.isNumber()"
@@ -249,6 +249,16 @@
             "$other": {
               ".validate": false
             }
+          }
+        },
+        "settings": {
+          ".read": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())",
+          "sos": {
+            ".validate": "newData.isBoolean()"
+          },
+          "bus": {
+            ".validate": "newData.isBoolean()"
           }
         },
         "info": {

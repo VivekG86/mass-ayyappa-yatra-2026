@@ -22,7 +22,7 @@
   };
 
   const crew = () => Y.crew.state;
-  let alerts = {}, listening = false, ringingId = null, armedUntil = 0;
+  let alerts = {}, listening = false, ringingId = null, armedUntil = 0, sosWas = true;
   const form = { why: '', msg: '', loc: true };
   const mine = () => crew().mine.filter((p) => crew().people[p]);
   const myName = () => {
@@ -41,6 +41,7 @@
       store.on('help', (v) => { alerts = v || {}; render(); ring(); }, (e) => console.warn('help', e.message));
     }
     render();
+    if (listening && sosWas !== Y.crew.isOn('sos')) { sosWas = Y.crew.isOn('sos'); ring(); } // the master switch changed
   });
 
   // ---------- the Help tab ----------
@@ -56,12 +57,19 @@
     const myOpen = open().find(([, a]) => a.uid === st.uid);
     const others = list().filter(([, a]) => a.uid !== st.uid || a.done);
     const armed = Date.now() < armedUntil;
+    const sosOn = Y.crew.isOn('sos');
     // keep what is being typed when an update redraws the tab
     const msgEl = box.querySelector('.help-msg');
     if (msgEl) form.msg = msgEl.value;
     const typing = document.activeElement === msgEl;
 
-    box.innerHTML = (myOpen ? mineCard(myOpen) : `
+    box.innerHTML = (myOpen ? mineCard(myOpen) : !sosOn ? `
+      <div class="card sos sos-off">
+        <h2>🔕 SOS alerts are switched off</h2>
+        <p>Need help? Call a coordinator or your group leader.</p>
+        ${st.admin ? '<p class="small">Turn SOS back on in the <a href="#notify">Notification</a> tab.</p>' : ''}
+        <div class="sos-911">Emergency? <a href="tel:911">📞 Call 911</a></div>
+      </div>` : `
       <div class="card sos">
         <h2>Need help?</h2>
         <p class="small">Sends an alert to <b>all coordinators and swamis</b>. Their phones ring until someone answers.</p>
@@ -114,6 +122,7 @@
   // ---------- sending ----------
   function send() {
     const st = crew();
+    if (!Y.crew.isOn('sos')) { render(); return; }
     const id = store.newKey();
     const a = { uid: st.uid, n: myName().slice(0, 60), ts: Date.now() };
     if (mine()[0]) a.p = mine()[0];
@@ -172,7 +181,7 @@
   // ---------- ringing on everyone else's phone ----------
   function ring() {
     const st = crew();
-    const due = open().filter(([id, a]) => a.uid !== st.uid && !seen[id] && !(a.acks && a.acks[st.uid]));
+    const due = !Y.crew.isOn('sos') ? [] : open().filter(([id, a]) => a.uid !== st.uid && !seen[id] && !(a.acks && a.acks[st.uid]));
     if (ringingId && !due.some(([id]) => id === ringingId)) stopRing(ringingId); // answered or resolved
     if (!due.length) { badge(); return; }
     const [id, a] = due[0];

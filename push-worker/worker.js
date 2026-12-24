@@ -62,6 +62,8 @@ export default {
         return cors(json200({ phones: subs.length, uids }));
       }
       if (url.pathname === '/send') { // everyone, or only the phones of the given sign-ins
+        // the bus phone's "call everyone back" (sent with the ADMIN_KEY) is a bus alert
+        if (body.key && (await isOff(env, 'bus'))) return cors(text('Bus alerts are switched off. Turn them on in the Notification tab first.', 409));
         const title = String(body.title || '🚌 Please return to the bus').slice(0, 80);
         const msg = String(body.body || 'The bus is about to leave. Please come back now 🙏').slice(0, 240);
         const stamp = Date.now();
@@ -89,6 +91,14 @@ export default {
   },
 };
 
+// ---------- the coordinators' master switches ----------
+async function isOff(env, k) { // 'sos' or 'bus'; if the switch cannot be read, alerts stay on
+  try {
+    const r = await dbGet(env, 'settings/' + k);
+    return r.ok && (await r.json()) === false;
+  } catch (e) { return false; }
+}
+
 // ---------- the minute-by-minute check ----------
 async function checkBoardBy(env, now) {
   const r = await dbGet(env, 'boardBy');
@@ -101,6 +111,7 @@ async function checkBoardBy(env, now) {
     const t = bb.at - m * 60000;
     // cron runs once a minute, so exactly one run falls in [t, t + 60s)
     if (now < t || now >= t + 60000) continue;
+    if (await isOff(env, 'bus')) return;
     const payload = m
       ? { title: `⏰ ${m} minutes to bus time`, body: `The bus leaves ${where} at ${time}. Please start walking back to the bus.`, alarm: false }
       : { title: '🚌 Time to return to the bus!', body: `The bus leaves ${where} at ${time}. Please come back now 🙏 (Already on the bus? Ignore this.)`, alarm: true };
@@ -146,6 +157,7 @@ async function sendHelp(env, id, now) {
   const r = await dbGet(env, `helpPing/${id}`);
   const ping = r.ok ? await r.json() : null;
   if (!ping || typeof ping.ts !== 'number' || now - ping.ts > HELP_FRESH || ping.ts - now > 60000) return { sent: 0, why: 'no fresh alert' };
+  if (await isOff(env, 'sos')) return { sent: 0, why: 'switched off' };
   await env.SUBS.put('help:' + id, String(now), { expirationTtl: 86400 });
   return sendAll(env, {
     kind: 'help', title: '🆘 A swami needs help', body: 'Open the yatra app to see who needs help and where.',

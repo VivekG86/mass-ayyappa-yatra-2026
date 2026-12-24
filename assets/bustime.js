@@ -45,7 +45,35 @@
   const saidAboard = () => !!(bb && onBus && String(onBus.i) === String(bb.i) && Math.abs(bb.at - onBus.at) <= NEAR);
   const aboard = () => saidAboard() || allAboard();
   const onBusLabel = () => (myPids().length > 1 ? 'We are all on the bus' : 'I’m already on the bus');
+  // tell the push service, so it stops (or resumes) repeating to this phone while it is locked
+  let tellT = null;
+  function tellAboard(v, on, tries) {
+    clearTimeout(tellT);
+    if (!v || !PUSH.url || localStorage.getItem('yatra-push') !== '1' || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then((r) => r.pushManager.getSubscription())
+      .then((s) => s && api('/aboard', { endpoint: s.endpoint, i: v.i, at: v.at, on }))
+      .catch(() => { if (tries > 1) tellT = setTimeout(() => tellAboard(v, on, tries - 1), 15000); }); // weak signal: try again
+  }
+  // coordinators: a tick in Attendance stops the reminders on that swami's phone too (once everyone using it is ticked)
+  const ticked = new Set();
+  let tickT = null;
+  Y.busTick = (place, pid) => {
+    if (!PUSH.url || !active() || String(place) !== String(bb.i)) return;
+    Object.entries(crew().claimsAll || {}).forEach(([uid, c]) => { if (c && c[pid]) ticked.add(uid); });
+    clearTimeout(tickT);
+    tickT = setTimeout(async () => { // a few ticks in a row go together
+      if (!active()) { ticked.clear(); return; }
+      const a = (crew().att || {})[bb.i] || {}, uids = {};
+      [...ticked].slice(0, 40).forEach((uid) => {
+        ticked.delete(uid);
+        const mine = Object.keys(crew().claimsAll[uid] || {}).filter((p) => crew().people[p] && Y.crew.linkFits(crew().profiles[uid], p, crew().people));
+        if (mine.length) uids[uid] = mine.every((p) => a[p]);
+      });
+      if (Object.keys(uids).length) api('/aboard', { token: await Y.signInToken(), uids, i: String(bb.i), at: bb.at }).catch(() => {});
+    }, 1500);
+  };
   function setOnBus(yes) {
+    tellAboard(yes && bb ? { i: String(bb.i), at: bb.at } : onBus, yes, 8);
     onBus = yes && bb ? { i: String(bb.i), at: bb.at } : null;
     localStorage.setItem(ONBUS, JSON.stringify(onBus));
     if (window.caches) { // the service worker reads this, so a reminder that arrives later stays quiet
@@ -344,6 +372,14 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', (e) => {
       const d = e.data || {};
+      if (d.type === 'onbus') { // tapped on the notification
+        onBus = d.v;
+        localStorage.setItem(ONBUS, JSON.stringify(onBus));
+        clearTimeout(snoozeT);
+        if (last && last.bus) stopAlarm();
+        render();
+        return;
+      }
       if (d.type !== 'push' || d.kind === 'help') return; // help alerts are rung by help.js
       if (d.key && fired[d.key]) return;
       if (d.key) markFired(d.key);
@@ -367,7 +403,7 @@
     else if (pwa.ios && !pwa.standalone) { hint.innerHTML = 'On iPhone, first <b>install the app</b> (steps below), open it from your Home Screen, then turn this on.'; $('pushSwitch').hidden = true; }
     else if (!pushCapable) { hint.textContent = 'This browser cannot receive notifications. Try Chrome on Android or Safari on iPhone (installed app).'; $('pushSwitch').hidden = true; }
     else if (Notification.permission === 'denied') { hint.textContent = 'Notifications are blocked for this app. Allow them in your phone’s settings, then come back.'; $('pushSwitch').hidden = true; }
-    else hint.innerHTML = pushOn ? 'On ✓ — bus-time reminders and help alerts reach this phone even when it is locked.' : base + ' <b class="warn-inline">Off</b>';
+    else hint.innerHTML = pushOn ? 'On ✓ — bus-time reminders and help alerts reach this phone even when it is locked. At bus time they repeat every minute until you tap “On the bus”.' : base + ' <b class="warn-inline">Off</b>';
   }
   const b64 = (s) => {
     const p = '='.repeat((4 - (s.length % 4)) % 4), raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));

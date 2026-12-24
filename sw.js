@@ -1,5 +1,6 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v36';
+const VERSION = 'yatra-v37';
+self.window = self; importScripts('assets/config.js'); // PUSH_CONFIG: where the push service is
 const SHELL = [
   './', 'index.html', 'tracker.html', 'paused.html', 'manifest.webmanifest',
   'assets/app.css', 'assets/config.js', 'assets/itinerary.js', 'assets/route.js', 'assets/common.js',
@@ -78,13 +79,16 @@ self.addEventListener('push', (e) => {
     vibrate: d.alarm ? [800, 300, 800, 300, 800, 300, 1500] : [300, 150, 300],
     icon: 'assets/icons/icon-192.png',
     badge: 'assets/icons/badge-96.png',
-    data: { url: d.url || (d.kind === 'help' ? './#help' : './#bus') },
+    data: { key: d.key, url: d.url || (d.kind === 'help' ? './#help' : './#bus') },
   };
+  // "I'm on the bus" right on the notification (Android; iPhones show no buttons, there a tap opens the app)
+  const board = BOARD.test(d.key || '');
+  if (board) opts.actions = [{ action: 'onbus', title: '✅ I’m on the bus' }];
   e.waitUntil(Promise.all([
-    onBus(d.key).then((on) => {
+    (board ? closeBoard() : Promise.resolve()).then(() => onBus(d.key)).then((on) => {
       if (on) { // phones require every push to show something, so show a quiet note instead of the alarm
         opts.body = 'You are marked on the bus ✓ Nothing to do.';
-        opts.requireInteraction = false; opts.renotify = false; opts.silent = true; delete opts.vibrate;
+        opts.requireInteraction = false; opts.renotify = false; opts.silent = true; delete opts.vibrate; delete opts.actions;
       }
       return self.registration.showNotification(on ? '🚌 Bus time' : title, opts);
     }),
@@ -94,10 +98,27 @@ self.addEventListener('push', (e) => {
   ]));
 });
 
+const BOARD = /^(.+)-(\d+)-(0|5|15)$/;
+async function closeBoard() { // the newest bus-time reminder replaces the earlier ones
+  try { (await self.registration.getNotifications()).forEach((n) => { if (/^board-/.test(n.tag)) n.close(); }); } catch (err) { /* not supported */ }
+}
+// tapped on the notification: remember it for this phone, tell the push service to stop, and tell the app if it is open
+async function markOnBus(key) {
+  const m = BOARD.exec(key || '');
+  if (!m) return;
+  const v = { i: m[1], at: Number(m[2]) };
+  await (await caches.open(STATE)).put('onbus', new Response(JSON.stringify(v)));
+  (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach((c) => c.postMessage({ type: 'onbus', v }));
+  await closeBoard();
+  const sub = await self.registration.pushManager.getSubscription();
+  if (sub) await fetch(self.PUSH_CONFIG.url.replace(/\/$/, '') + '/aboard', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint, on: true, ...v }),
+  });
+}
 // did this phone say "I'm already on the bus" for this bus-time reminder? key = place-time-minutes
 async function onBus(key) {
   try {
-    const m = /^(.+)-(\d+)-(0|5|15)$/.exec(key || '');
+    const m = BOARD.exec(key || '');
     if (!m) return false;
     const r = await (await caches.open(STATE)).match('onbus');
     const v = r && (await r.json());
@@ -107,6 +128,7 @@ async function onBus(key) {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  if (e.action === 'onbus') { e.waitUntil(markOnBus((e.notification.data || {}).key).catch(() => {})); return; }
   const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     const c = cs.find((x) => new URL(x.url).pathname.endsWith('/') || x.url.includes('index.html'));

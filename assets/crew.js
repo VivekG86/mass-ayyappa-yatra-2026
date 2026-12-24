@@ -627,6 +627,7 @@
     st.att = Object.assign({}, st.att, { [place]: Object.assign({}, st.att[place]) });
     if (on) delete st.att[place][pid]; else st.att[place][pid] = Date.now();
     renderRoll();
+    if (Y.busTick) Y.busTick(place, pid); // ticked swamis' phones stop getting bus-time reminders
     store.set(`att/${place}/${pid}`, on ? null : Date.now()).catch((err) => Y.toast('Could not save: ' + err.message));
   });
   rb.addEventListener('change', (e) => { if (e.target.matches('.rt-in')) e.target.dataset.touched = '1'; });

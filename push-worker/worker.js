@@ -1,7 +1,9 @@
 // Free push service for the yatra app (Cloudflare Workers free plan, no credit card).
 //  • Phones register here when someone taps "Turn on" under Bus time → stored in KV.
 //  • Every minute (cron) it reads trips/<TRIP_ID>/boardBy from Firebase and, 15 min before,
-//    5 min before and at the bus time, sends a notification to every registered phone.
+//    5 min before and at the bus time, sends a notification to every registered phone. After the bus time it
+//    repeats every minute (REPEAT times) to phones that are not on the bus yet: a phone says so with POST /aboard
+//    ("I'm already on the bus"), and coordinators' attendance ticks do the same for the ticked swamis' phones.
 //  • Coordinators can send "Please return to the bus now" at any time (POST /send with ADMIN_KEY).
 //  • Help alerts: the app writes a nameless trips/<TRIP_ID>/helpPing/{id} = {ts} and calls POST /help;
 //    this sends "A swami needs help" to every phone (once per alert). The cron also checks, in case that call was lost.
@@ -13,6 +15,8 @@
 // secrets VAPID_PRIVATE_JWK and ADMIN_KEY, KV namespace SUBS, optional service binding SELF (to itself).
 
 const REMIND = [15, 5, 0];
+const REPEAT = 10; // extra notifications after the bus time, one a minute
+const NEAR = 30 * 60000; // "on the bus" still counts if the time moves by up to this much
 const BATCH = 40; // stays under the free plan's 50 outgoing requests per run; bigger groups are split via SELF
 
 export default {
@@ -43,6 +47,24 @@ export default {
       if (url.pathname === '/unsubscribe') {
         if (typeof body.endpoint === 'string') await env.SUBS.delete('sub:' + (await sha(body.endpoint)));
         return cors(text('ok'));
+      }
+
+      if (url.pathname === '/aboard') { // {i, at, on} + the phone's own endpoint, or uids (coordinators only)
+        const i = String(body.i == null ? '' : body.i).slice(0, 40), at = Number(body.at);
+        if (!i || !Number.isFinite(at)) return cors(text('Bad request', 400));
+        const mark = (id, on) => (on
+          ? env.SUBS.put('on:' + id, '1', { expirationTtl: 43200, metadata: { i, at } })
+          : env.SUBS.delete('on:' + id));
+        if (typeof body.endpoint === 'string') { // only a registered phone knows its own address
+          const id = 'sub:' + (await sha(body.endpoint));
+          if ((await env.SUBS.get(id)) == null) return cors(text('Not registered', 404));
+          await mark(id, !!body.on);
+          return cors(json200({ ok: true }));
+        }
+        if (!(await isCoord(env, body))) return cors(text('Coordinators only', 403));
+        const list = Object.entries(body.uids || {}).filter(([u]) => /^[\w-]{10,64}$/.test(u)).slice(0, 40);
+        await Promise.all(list.map(([u, on]) => mark('uid:' + u, !!on)));
+        return cors(json200({ ok: true, phones: list.length }));
       }
 
       if (url.pathname === '/help') { // anyone may call it; it only sends if a fresh help ping really exists
@@ -117,8 +139,22 @@ async function checkBoardBy(env, now) {
       : { title: '🚌 Time to return to the bus!', body: `The bus leaves ${where} at ${time}. Please come back now 🙏 (Already on the bus? Ignore this.)`, alarm: true };
     payload.tag = `board-${bb.i}-${bb.at}-${m}`;
     payload.key = `${bb.i}-${bb.at}-${m}`;
-    await sendAll(env, payload, m ? 600 : 900);
+    await sendTo(env, await notAboard(env, bb), payload, m ? 600 : 900);
+    return;
   }
+  // after the bus time: once a minute, until the phone is on the bus, or the time is cleared or moved
+  const n = Math.floor((now - bb.at) / 60000);
+  if (n < 1 || n > REPEAT || (await isOff(env, 'bus'))) return;
+  await sendTo(env, await notAboard(env, bb), {
+    title: '🚌 Please return to the bus now!',
+    body: `The bus time at ${where} was ${time}. Already on the bus? Open this and tap “On the bus” to stop these reminders.`,
+    alarm: true, tag: `board-${bb.i}-${bb.at}-0-r${n}`, key: `${bb.i}-${bb.at}-0`,
+  }, 60); // short life: a phone that was offline does not get them all at once
+}
+async function notAboard(env, bb) {
+  const [subs, marks] = await Promise.all([listSubs(env), listKeys(env, 'on:')]);
+  const on = new Set(marks.filter((x) => String(x.i) === String(bb.i) && Math.abs(x.at - bb.at) <= NEAR).map((x) => x.id.slice(3)));
+  return subs.filter((s) => !on.has(s.id) && !(s.uid && on.has('uid:' + s.uid)));
 }
 
 // ---------- reading the database as a joined phone ----------
@@ -173,19 +209,20 @@ async function checkHelp(env, now) {
 }
 
 // ---------- sending ----------
-async function listSubs(env) {
+const listSubs = (env) => listKeys(env, 'sub:');
+async function listKeys(env, prefix) {
   const out = [];
   let cursor;
   do {
-    const page = await env.SUBS.list({ prefix: 'sub:', cursor });
+    const page = await env.SUBS.list({ prefix, cursor });
     page.keys.forEach((k) => { if (k.metadata) out.push({ id: k.name, ...k.metadata }); });
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
   return out;
 }
 
-async function sendAll(env, payload, ttl) {
-  const subs = await listSubs(env);
+const sendAll = async (env, payload, ttl) => sendTo(env, await listSubs(env), payload, ttl);
+async function sendTo(env, subs, payload, ttl) {
   if (subs.length <= BATCH || !env.SELF) return sendBatch(env, subs, payload, ttl);
   const parts = [];
   for (let i = 0; i < subs.length; i += BATCH) parts.push(subs.slice(i, i + BATCH));

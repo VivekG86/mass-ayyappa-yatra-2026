@@ -36,7 +36,8 @@ The free plan is far more than a 3-day trip needs.
 ## 2. Bus-time notifications (free, about 15 min, one time)
 
 The in-app alarm rings by itself while the app is open on screen. To also reach **locked phones**, a tiny free
-"push worker" on Cloudflare sends the notifications: 15 minutes before, 5 minutes before, and at the bus time,
+"push worker" on Cloudflare sends the notifications: 15 minutes before, 5 minutes before, at the bus time,
+then every minute for 10 minutes until the swami taps **I'm already on the bus** or a coordinator ticks them in Attendance,
 plus any "Please return to the bus now" alert a coordinator sends. It uses standard web push, so there's no
 third-party app to install.
 

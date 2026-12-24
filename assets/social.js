@@ -40,7 +40,6 @@
 
   // ---------- reactions ----------
   let total = 0, lastSend = 0;
-  let guest = false, seenTotal = null, ownTaps = 0;
   const mine = new Set();
   function showCount() {
     $('reactCount').innerHTML = total
@@ -62,7 +61,7 @@
     const n = myName();
     if (n) r.n = n;
     ref.child('reactions/' + k).set(r).catch(() => {});
-    ownTaps++;
+    ref.child('prayers/' + k).set({ e, ts: r.ts }).catch(() => {}); // the icon alone, for guests
     ref.child('counts/total').transaction((v) => (v || 0) + 1).catch(() => {});
   }
 
@@ -74,19 +73,18 @@
     store.on('counts/total', (v) => {
       total = v || 0;
       showCount();
-      // Guests may not read who sent what (it has first names), only the count: show a 🙏 for each new prayer.
-      if (seenTotal != null && total > seenTotal) {
-        const added = total - seenTotal, own = Math.min(ownTaps, added);
-        ownTaps -= own;
-        if (guest) for (let i = 0; i < Math.min(added - own, 5); i++) setTimeout(() => float('🙏', ''), i * 250);
-      }
-      seenTotal = Math.max(seenTotal || 0, total);
     });
-    store.listen('reactions', (s) => {
-      guest = false;
+    // Swamis get the icon with a first name (reactions). Guests may not read names, so they get the icon alone (prayers).
+    // Both carry the same key, so a phone that can read both shows each prayer once.
+    const shown = new Set();
+    let named = false;
+    const arrive = (s) => {
       const r = s.val(), now = Date.now() + skew;
-      if (mine.has(s.key) || !r || !r.ts || r.ts < loadedAt + skew - 5000 || r.ts < now - 60000) return; // only new ones
+      if (mine.has(s.key) || shown.has(s.key) || !r || !r.ts || r.ts < loadedAt + skew - 5000 || r.ts < now - 60000) return; // only new ones
+      shown.add(s.key);
       float(r.e, r.n || '');
-    }, { event: 'child_added', limit: 20, onErr: () => { guest = true; } });
+    };
+    store.listen('reactions', (s) => { named = true; arrive(s); }, { event: 'child_added', limit: 20, onErr: () => { named = false; } });
+    store.listen('prayers', (s) => { if (!named) arrive(s); }, { event: 'child_added', limit: 20 });
   }
 })();

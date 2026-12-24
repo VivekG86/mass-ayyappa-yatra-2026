@@ -31,7 +31,7 @@ window.TRIP = {
       arrive: '2026-12-27T07:45:00-05:00', depart: '2026-12-27T08:15:00-05:00' },
     { name: 'Sri Siva Vishnu Temple (SSVT)', temple: true, city: 'Lanham, MD', address: '6905 Cipriano Rd, Lanham, MD 20706',
       lat: 38.96701, lng: -76.85880, radius: 250,
-      arrive: '2026-12-27T08:30:00-05:00', depart: '2026-12-27T14:30:00-05:00',
+      arrive: '2026-12-27T08:30:00-05:00', depart: '2026-12-27T14:00:00-05:00',
       final: true, note: 'Swamiye Saranam Ayyappa' },
     { name: 'Sri Guruvayurappan Temple', temple: true, city: 'Marlboro, NJ', address: '31 Wooleytown Rd, Marlboro Township, NJ 07751',
       lat: 40.37577, lng: -74.26247, radius: 400,

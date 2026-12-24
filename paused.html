@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Paused — Ayyappa Yatra</title>
+  <link rel="stylesheet" href="assets/app.css">
+  <meta name="theme-color" content="#1d1a17">
+  <link rel="icon" href="assets/icons/icon-192.png">
+</head>
+<body>
+  <section class="gate">
+    <div class="card gate-card">
+      <div class="gate-om">⏸️</div>
+      <h2>Open in another tab</h2>
+      <p class="small">The yatra app is running in a newer tab, so this one is paused. It will not ring or update. You can close it.</p>
+      <button type="button" class="btn primary" id="useHere">Use here instead</button>
+    </div>
+  </section>
+  <script>
+    // opening the page again makes this the active tab, and the other one pauses
+    document.getElementById('useHere').onclick = () => location.replace(location.hash === '#tracker' ? 'tracker.html' : './');
+  </script>
+</body>
+</html>

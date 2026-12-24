@@ -335,6 +335,7 @@
     localStorage.removeItem('yatra-push');
     renderPush();
   }
+  Y.pushOff = () => (localStorage.getItem('yatra-push') === '1' && pushCapable ? unsubscribe() : Promise.resolve());
   $('pushBtn').onchange = () => {
     unlock();
     (pushOn ? unsubscribe() : subscribe(false)).catch((e) => { renderPush(); Y.toast('Could not change notifications: ' + e.message, 6000); });

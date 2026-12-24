@@ -87,7 +87,9 @@ Installed apps pick up the new version the next time they're opened with signal.
 - **📣 Call everyone back** rings every phone that has notifications on.
 
 **Swamis (the app)**
-- Once: enter the swami code, pick your name, and turn on notifications on the **Bus time** tab.
+- Once: enter your name and the swami code. The name is looked up on the traveller list (part of a name is enough; if several fit, you pick yours). A name that isn't on the list gets the guest view only.
+- Coordinators see who has and hasn't logged in under **Attendance → App logins**.
+- Turn on notifications on the **Bus time** tab.
 - At each stop: watch the **Bus time** countdown; the alarm rings when it is time to be back.
 - Choose food for each temple in **Food** before it closes.
 - Need help anywhere? **Help → 🆘 Send help alert** (tap twice). Every phone rings; tap **I'm OK now** to cancel.

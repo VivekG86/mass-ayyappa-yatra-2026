@@ -578,6 +578,9 @@ body[data-role="admin"] .appnav button span { font-size: 10.5px; line-height: 1.
 .app-users { margin-top: 8px; }
 .app-users summary { cursor: pointer; font-weight: 700; }
 .app-users .small { margin-top: 4px; }
+.app-users h4 { font-size: 13px; margin: 12px 0 4px; } .app-users h4.miss { color: var(--red); }
+.app-users ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; } .app-users li .muted { font-size: 12px; color: var(--muted); }
+.sheet { max-height: 90vh; overflow: auto; }
 .join-form input[name="first"], .join-form input[name="last"] { text-transform: none; letter-spacing: 0; }
 
 /* ---------- Yatra info / Notification tab order ----------

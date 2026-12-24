@@ -21,7 +21,9 @@
   // who uses which phone: pid → [uid]
   function phonesOf() {
     const m = {};
-    Object.entries(crew().claimsAll || {}).forEach(([uid, c]) => Object.keys(c || {}).forEach((p) => (m[p] = m[p] || []).push(uid)));
+    Object.entries(crew().claimsAll || {}).forEach(([uid, c]) => Object.keys(c || {}).forEach((p) => {
+      if (Y.crew.linkFits((crew().profiles || {})[uid], p, crew().people || {})) (m[p] = m[p] || []).push(uid); // skip old test links
+    }));
     return m;
   }
   const reachable = (uids) => (uids || []).filter((u) => ui.reach && ui.reach.uids[u]);

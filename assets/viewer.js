@@ -97,7 +97,7 @@
   function popupHtml(i) {
     const s = S[i];
     const t = [s.arrive && 'Arrive ' + Y.fmtTime(s.arrive, T.tz), s.depart && 'Depart ' + Y.fmtTime(s.depart, T.tz)].filter(Boolean).join(' · ');
-    return `<b>${esc(s.name)}</b><br>${esc(s.address || s.city)}<br><small>${t}</small>` +
+    return `<b>${esc(s.name)}</b><br>${esc((!s.hideAddress && s.address) || s.city)}<br><small>${t}</small>` +
       (s.address ? `<br><a target="_blank" rel="noopener" href="${dirUrl(s)}">Directions</a>` : '');
   }
   function dirUrl(s) {
@@ -340,8 +340,8 @@
   render();
   Y.renderTrip = render;
   // The house where the bus starts and ends (info/home: {n, a, lat, lng}). It is a home address, so it is kept in the
-  // database and shown only to logged-in swamis and coordinators; everyone else sees "Troy, MI".
-  const ends = [0, N - 1], town = ends.map((i) => ({ name: S[i].name, city: S[i].city, address: S[i].address, lat: S[i].lat, lng: S[i].lng }));
+  // database and never written on the screen ("Troy, MI" is); only logged-in swamis and coordinators get the pin and Directions.
+  const ends = [0, N - 1], town = ends.map((i) => ({ name: S[i].name, city: S[i].city, address: S[i].address, hideAddress: false, lat: S[i].lat, lng: S[i].lng }));
   let homeNow = '';
   Y.setHome = (h) => {
     const key = h && h.a ? JSON.stringify(h) : '';
@@ -349,7 +349,7 @@
     homeNow = key;
     ends.forEach((i, k) => {
       Object.assign(S[i], town[k]);
-      if (key) Object.assign(S[i], { name: town[k].name.split(' — ')[0] + ' — ' + (h.n || 'Troy'), city: h.a, address: h.a }, h.lat && h.lng ? { lat: h.lat, lng: h.lng } : {});
+      if (key) Object.assign(S[i], { name: town[k].name.split(' — ')[0] + ' — ' + (h.n || 'Troy'), address: h.a, hideAddress: true }, h.lat && h.lng ? { lat: h.lat, lng: h.lng } : {});
     });
     stopMarkers[0].setLatLng([S[0].lat, S[0].lng]);
     stopMarkers[0].options.title = S[0].name;

@@ -94,6 +94,7 @@
           }
         },
         "guests": {
+          ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())",
           "$uid": {
             ".read": "auth != null && (auth.uid === $uid || (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()))",
             ".write": "auth != null && auth.uid === $uid && newData.isString() && (newData.val() === root.child('trips/mass2026/secret/guestCode').val() || newData.val() === root.child('trips/mass2026/secret/joinCode').val())"
@@ -146,7 +147,7 @@
           ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists())",
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
-            ".write": "auth != null && auth.uid === $uid && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
+            ".write": "auth != null && auth.uid === $uid && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists() || root.child('trips/mass2026/guests').child(auth.uid).exists())",
             ".validate": "newData.hasChildren(['f', 'ts'])",
             "f": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"

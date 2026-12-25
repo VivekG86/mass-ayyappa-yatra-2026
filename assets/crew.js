@@ -26,7 +26,7 @@
     uid: null, admin: false, member: !!cache.member, visitor: false, joining: false, editingMine: false,
     people: cache.people || {}, mine: cache.mine || [], att: cache.att || {}, food: cache.food || {}, orders: cache.orders || {},
     places: cache.places || {}, progress: Y.normalize(cache.progress), rollStop: null, extra: {},
-    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {}, settings: cache.settings || {},
+    profiles: cache.profiles || {}, claimsAll: cache.claimsAll || {}, contacts: cache.contacts || {}, guests: cache.guests || {}, settings: cache.settings || {},
     me: (() => { try { return JSON.parse(localStorage.getItem('yatra-me')); } catch (e) { return null; } })(),
   };
   const listeners = [];
@@ -63,7 +63,7 @@
         cache.member = st.member;
         saveCache();
         Y.setRole(st.admin ? 'admin' : st.member ? 'swami' : st.visitor ? 'visitor' : 'guest');
-        if (st.member) { subscribeCrew(); checkProfile(); }
+        if (st.member) { subscribeCrew(); checkProfile(); } else if (st.visitor) checkGuest();
         changed();
       };
       store.on('members/' + st.uid, onMember, () => { st.member = st.admin; Y.setRole(st.admin ? 'admin' : st.visitor ? 'visitor' : 'guest'); if (st.admin) subscribeCrew(); changed(); });
@@ -90,8 +90,23 @@
     keep('places');
     keep('info', (v) => v || null);
     keep('settings');
-    if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); keep('contacts'); } // coordinators only
+    if (st.admin) { keep('phones'); keep('profiles'); keep('claimsAll'); keep('contacts'); watchGuests(); } // coordinators only
     keep('orders');
+  }
+
+  // Phones that came in with the guest code (st.guests: {uid: true}). A phone whose name wasn't on the traveller list
+  // is a guest too, but it used the swami code: it stays under "Name not on the traveller list".
+  function watchGuests() {
+    let codes = null, joinCode;
+    const sort = () => {
+      if (!codes || joinCode === undefined) return;
+      st.guests = Object.fromEntries(Object.entries(codes).filter(([, c]) => c !== joinCode).map(([uid]) => [uid, true]));
+      cache.guests = st.guests;
+      saveCache();
+      changed();
+    };
+    store.on('guests', (v) => { codes = v || {}; sort(); }, (e) => console.warn('read guests', e.message));
+    store.on('secret/joinCode', (v) => { joinCode = v; sort(); }, () => {});
   }
 
   const people = () => Object.entries(st.people || {}).filter(([, p]) => p && p.n)
@@ -178,6 +193,17 @@
       $('nameAsk').hidden = false;
     } catch (e) { /* no signal: checked the next time the app opens */ profileChecked = false; }
   }
+  // Guests give their name too. Those who came in before that was asked are asked once.
+  let guestChecked = false;
+  async function checkGuest() {
+    if (guestChecked || !ASK) return;
+    guestChecked = true;
+    try {
+      const prof = await store.get('profiles/' + st.uid);
+      if (prof) st.me = { f: prof.f, l: prof.l || '', k: prof.k || '' };
+      else if (st.visitor && !st.member) $('nameAsk').hidden = false;
+    } catch (e) { guestChecked = false; }
+  }
   if (!window.ASK_NAMES) { // testing: the start screen asks only the trip code
     document.body.classList.add('no-names');
     document.querySelectorAll('.gate-form input[name="first"], .gate-form input[name="last"]').forEach((i) => { i.required = false; });
@@ -191,6 +217,12 @@
     const btn = e.submitter || f.querySelector('button');
     btn.disabled = true;
     (async () => {
+      if (st.visitor && !st.member && !st.admin) {
+        await saveName(nm);
+        $('nameAsk').hidden = true;
+        Y.toast(`Thank you, ${nm.f} 🙏`);
+        return;
+      }
       const ppl = (await store.get('people')) || {};
       const pid = await findMe(nm, ppl, st.admin || !Object.keys(ppl).length);
       if (pid === undefined) return;
@@ -249,19 +281,21 @@
   const refused = (err) => /permission/i.test(err.message);
   // true if the server took the code, false if it is not that code; no signal or anything else is an error
   const tryCode = (k, code) => store.set(k + '/' + st.uid, code).then(() => true, (err) => { if (refused(err)) return false; throw err; });
-  // Swami code + a name on the traveller list = swami. Swami code + a name that isn't = guest. Then the coordinator code, then the guest code.
+  // Swami code + a name on the traveller list = swami. Swami code + a name that isn't = guest. Then the coordinator code, then the guest code (any name).
   // Returns a message to show, or nothing when the phone is in.
   async function join(code, nm) {
     const named = nm && nm.f;
     const asGuest = async () => {
       if (st.member || !(await tryCode('guests', code))) return false;
       st.visitor = true;
+      if (named) { guestChecked = true; await saveName(nm).catch(() => { guestChecked = false; }); }
+      if (!guestChecked) checkGuest(); // no name yet: asked now
       Y.setRole('visitor');
       Y.showView('trip');
       Y.toast('Welcome! Follow the yatra here 🙏');
       return true;
     };
-    if (nm && !named) return (await asGuest()) ? '' : 'Please enter your first name.'; // guests need no name, and nothing about them is saved
+    if (nm && !named) return 'Please enter your first name.';
     if (!st.member) {
       st.joining = true; // the screens wait until the name is checked
       let msg = '', ok = false;
@@ -461,15 +495,18 @@
     const inApp = list.filter(([pid]) => onApp[pid]), notYet = list.filter(([pid]) => !onApp[pid]);
     const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: T.tz });
     // names given with the trip code that fit nobody: these phones see only the map
-    const unmatched = Object.entries(st.profiles || {}).filter(([uid, pr]) => !Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(pr, pid, st.people)) && !Y.matchName(fullName(pr), st.people).sure)
+    const swamiPhone = (uid) => Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(st.profiles[uid], pid, st.people));
+    const guests = Object.entries(st.profiles || {}).filter(([uid, pr]) => pr && st.guests[uid] && uid !== st.uid && !swamiPhone(uid)).sort((a, b) => b[1].ts - a[1].ts);
+    const unmatched = Object.entries(st.profiles || {}).filter(([uid, pr]) => !st.guests[uid] && !Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(pr, pid, st.people)) && !Y.matchName(fullName(pr), st.people).sure)
       .map(([, pr]) => `<li>${esc(fullName(pr))} <span class="muted">${when(pr.ts)}</span></li>`);
-    box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 App logins: ${inApp.length} of ${list.length} · ${notYet.length} not yet</summary>
+    box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 App logins: ${inApp.length} of ${list.length} · ${notYet.length} not yet${guests.length ? ` · 👪 ${guests.length} guest${guests.length === 1 ? '' : 's'}` : ''}</summary>
       ${notYet.length ? `<h4 class="miss">Not logged in yet (${notYet.length})</h4><ul>${notYet.map(([, p]) => `<li>${esc(p.n)}</li>`).join('')}</ul>` : '<p class="small">Everyone has logged in 🙏</p>'}
       ${inApp.length ? `<h4>Logged in (${inApp.length})</h4><ul>${inApp.map(([pid, p]) => {
         const typed = [...new Set(onApp[pid])].filter((n) => n.toLowerCase() !== p.n.toLowerCase());
         return `<li>${esc(p.n)}${typed.length ? ` <span class="muted">typed “${esc(typed.join('”, “'))}”</span>` : ''}</li>`;
       }).join('')}</ul>` : ''}
       ${unmatched.length ? `<h4>Name not on the traveller list (${unmatched.length})</h4><ul>${unmatched.join('')}</ul><p class="small">Add the name under Coordinator tools → People, then ask them to enter the trip code again. Until then they see only the map (coordinators keep full access).</p>` : ''}
+      <h4>👪 Guests (${guests.length})</h4>${guests.length ? `<ul>${guests.map(([, pr]) => `<li>${esc(fullName(pr))} <span class="muted">${when(pr.ts)}</span></li>`).join('')}</ul>` : '<p class="small">No guest has given a name yet.</p>'}
     </details>`);
     const tel = (n) => String(n).replace(/[^\d+]/g, '');
     const wa = (n) => { const d = tel(n).replace(/^\+/, ''); return d.length === 10 ? '1' + d : d; }; // US numbers without +1

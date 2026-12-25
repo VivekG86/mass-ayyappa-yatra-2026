@@ -494,19 +494,27 @@
     }));
     const inApp = list.filter(([pid]) => onApp[pid]), notYet = list.filter(([pid]) => !onApp[pid]);
     const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: T.tz });
-    // names given with the trip code that fit nobody: these phones see only the map
     const swamiPhone = (uid) => Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(st.profiles[uid], pid, st.people));
-    const guests = Object.entries(st.profiles || {}).filter(([uid, pr]) => pr && st.guests[uid] && uid !== st.uid && !swamiPhone(uid)).sort((a, b) => b[1].ts - a[1].ts);
-    const unmatched = Object.entries(st.profiles || {}).filter(([uid, pr]) => !st.guests[uid] && !Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(pr, pid, st.people)) && !Y.matchName(fullName(pr), st.people).sure)
-      .map(([, pr]) => `<li>${esc(fullName(pr))} <span class="muted">${when(pr.ts)}</span></li>`);
+    // each name once, with its latest login, however many devices it is on (capitals and spaces don't matter)
+    const key = (n) => String(n).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const once = (rows, skip) => {
+      const seen = new Set(skip);
+      return rows.map(([, pr]) => pr).sort((x, y) => y.ts - x.ts).filter((pr) => { const k = key(fullName(pr)); return !seen.has(k) && seen.add(k); });
+    };
+    const nameLi = (pr) => `<li>${esc(fullName(pr))} <span class="muted">${when(pr.ts)}</span></li>`;
+    const others = Object.entries(st.profiles || {}).filter(([uid, pr]) => pr && !swamiPhone(uid));
+    const listed = inApp.map(([, p]) => key(p.n)); // a swami who also tried the guest code is already under "Logged in"
+    // names given with the trip code that fit nobody: these phones see only the map
+    const unmatched = once(others.filter(([uid, pr]) => !st.guests[uid] && !Y.matchName(fullName(pr), st.people).sure), listed);
+    const guests = once(others.filter(([uid]) => st.guests[uid] && uid !== st.uid), [...listed, ...unmatched.map((pr) => key(fullName(pr)))]);
     box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 App logins: ${inApp.length} of ${list.length} · ${notYet.length} not yet${guests.length ? ` · 👪 ${guests.length} guest${guests.length === 1 ? '' : 's'}` : ''}</summary>
       ${notYet.length ? `<h4 class="miss">Not logged in yet (${notYet.length})</h4><ul>${notYet.map(([, p]) => `<li>${esc(p.n)}</li>`).join('')}</ul>` : '<p class="small">Everyone has logged in 🙏</p>'}
       ${inApp.length ? `<h4>Logged in (${inApp.length})</h4><ul>${inApp.map(([pid, p]) => {
-        const typed = [...new Set(onApp[pid])].filter((n) => n.toLowerCase() !== p.n.toLowerCase());
+        const typed = [...new Map(onApp[pid].map((n) => [key(n), n])).values()].filter((n) => n.toLowerCase() !== p.n.toLowerCase());
         return `<li>${esc(p.n)}${typed.length ? ` <span class="muted">typed “${esc(typed.join('”, “'))}”</span>` : ''}</li>`;
       }).join('')}</ul>` : ''}
-      ${unmatched.length ? `<h4>Name not on the traveller list (${unmatched.length})</h4><ul>${unmatched.join('')}</ul><p class="small">Add the name under Coordinator tools → People, then ask them to enter the trip code again. Until then they see only the map (coordinators keep full access).</p>` : ''}
-      <h4>👪 Guests (${guests.length})</h4>${guests.length ? `<ul>${guests.map(([, pr]) => `<li>${esc(fullName(pr))} <span class="muted">${when(pr.ts)}</span></li>`).join('')}</ul>` : '<p class="small">No guest has given a name yet.</p>'}
+      ${unmatched.length ? `<h4>Name not on the traveller list (${unmatched.length})</h4><ul>${unmatched.map(nameLi).join('')}</ul><p class="small">Add the name under Coordinator tools → People, then ask them to enter the trip code again. Until then they see only the map (coordinators keep full access).</p>` : ''}
+      <h4>👪 Guests (${guests.length})</h4>${guests.length ? `<ul>${guests.map(nameLi).join('')}</ul>` : '<p class="small">No guest has given a name yet.</p>'}
     </details>`);
     const tel = (n) => String(n).replace(/[^\d+]/g, '');
     const wa = (n) => { const d = tel(n).replace(/^\+/, ''); return d.length === 10 ? '1' + d : d; }; // US numbers without +1

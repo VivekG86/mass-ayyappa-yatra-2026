@@ -356,7 +356,8 @@ body[data-view="bus"] .board-bar { display: none; }
 }
 .join-form input { text-transform: uppercase; letter-spacing: .08em; }
 .join-form .btn { flex: none; }
-.find { margin: 4px 0 10px; }
+.find { margin: 4px 0 10px; cursor: text; white-space: nowrap; overflow: hidden; min-height: 44px; line-height: 22px; -webkit-user-select: text; user-select: text; }
+.find:empty::before { content: attr(data-hint); color: #757575; pointer-events: none; }
 .who-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
 .who-list label { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .who-list input { width: 20px; height: 20px; accent-color: var(--saffron); }

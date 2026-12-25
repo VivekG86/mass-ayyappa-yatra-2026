@@ -478,13 +478,18 @@
       <div class="roll-count ${missing ? '' : 'all'}"><b>${here}</b> of ${list.length} on the bus${missing ? '' : ' · everyone is here 🙏'}</div>
       <div class="bar"><i style="width:${Math.round((here / list.length) * 100)}%"></i></div>
       ${st.admin ? `<div class="row"><button type="button" class="btn small-btn" data-reorder>${reorder ? '✓ Done' : '↕ Change order'}</button></div>` : ''}`;
-    // keep the search text and focus when live updates redraw the list
+    // the search box stays in place when live updates redraw the list, so typing is never interrupted
     const tools = box.querySelector('.roll-tools');
-    const oldFind = tools.querySelector('.find'), q = oldFind ? oldFind.value : '', hadFocus = document.activeElement === oldFind;
-    tools.innerHTML = reorder ? '<p class="small pad">Use ▲ ▼ to move names. The new order is saved for everyone.</p>'
-      : `<input class="find" type="search" placeholder="Search ${list.length} names" value="${esc(q)}">`;
-    if (hadFocus && !reorder) { const f = tools.querySelector('.find'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
-    const match = (p) => !q || p.n.toLowerCase().includes(q.toLowerCase());
+    if (reorder) tools.innerHTML = '<p class="small pad">Use ▲ ▼ to move names. The new order is saved for everyone.</p>';
+    else {
+      const hint = `Search ${list.length} names`;
+      if (!tools.querySelector('.find')) tools.innerHTML = Y.findBox('', hint);
+      const f = tools.querySelector('.find');
+      f.dataset.hint = hint;
+      f.setAttribute('aria-label', hint);
+    }
+    const q = Y.findText(tools.querySelector('.find'));
+    const match = (p) => !q || p.n.toLowerCase().includes(q);
     const ph = st.phones || {};
     // who is on the app: a phone that ticked this person (matched by name or chosen under "who uses this phone")
     const onApp = {};
@@ -616,7 +621,7 @@
   rb.addEventListener('input', (e) => {
     if (e.target.matches('.place-in')) { showAll = false; showPlaces(); return; }
     if (!e.target.matches('.find')) return;
-    const q = e.target.value.trim().toLowerCase();
+    const q = Y.findText(e.target);
     rb.querySelectorAll('.prow').forEach((r) => { r.hidden = q && !r.querySelector('.pn').textContent.toLowerCase().includes(q); });
   });
   // while the list is open, a tap outside only closes it (so it can't tick a name by accident)

@@ -47,7 +47,7 @@
         <button type="button" class="chip ${ui.to === 'all' ? 'on' : ''}" data-to="all">Everyone</button>
       </div>
       <div class="nf-pick" ${ui.to === 'some' ? '' : 'hidden'}>
-        <input class="find nf-find" type="search" placeholder="Search names">
+        ${Y.findBox('nf-find', 'Search names')}
         <div class="nf-sel small"></div>
         <div class="nf-list"></div>
       </div>
@@ -77,7 +77,7 @@
   function renderList() {
     const list = box.querySelector('.nf-list');
     if (!list || ui.to !== 'some') return;
-    const q = box.querySelector('.nf-find').value.trim().toLowerCase();
+    const q = Y.findText(box.querySelector('.nf-find'));
     const people = Object.entries(crew().people || {}).sort((a, b) => (a[1].o || 0) - (b[1].o || 0) || String(a[1].n).localeCompare(b[1].n));
     const ph = phonesOf();
     if (!people.length) { list.innerHTML = '<p class="small">Loading the traveller list…</p>'; return; }

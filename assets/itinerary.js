@@ -1,7 +1,8 @@
 // 2026 MASS Ayyappa Yatra — itinerary.
 // Times are US Eastern (EST, UTC-05:00). Edit here if the plan changes.
 // `radius` (metres) = how close the van must get before the stop is auto-marked "arrived".
-// The home stop shows only "Troy, MI" (not the house address) because this site is public.
+// The home stop shows only "Troy, MI" (not the house address) because this site is public;
+// logged-in swamis see the address from the database (info/home).
 window.TRIP = {
   id: 'mass2026',
   title: 'MASS Ayyappa Yatra 2026',

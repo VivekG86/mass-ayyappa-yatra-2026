@@ -339,6 +339,22 @@
   if (window.FIREBASE_CONFIG && window.firebase) document.addEventListener('DOMContentLoaded', startFirebase);
   render();
   Y.renderTrip = render;
+  // The house where the bus starts and ends (info/home: {n, a, lat, lng}). It is a home address, so it is kept in the
+  // database and shown only to logged-in swamis and coordinators; everyone else sees "Troy, MI".
+  const ends = [0, N - 1], town = ends.map((i) => ({ name: S[i].name, city: S[i].city, address: S[i].address, lat: S[i].lat, lng: S[i].lng }));
+  let homeNow = '';
+  Y.setHome = (h) => {
+    const key = h && h.a ? JSON.stringify(h) : '';
+    if (key === homeNow) return;
+    homeNow = key;
+    ends.forEach((i, k) => {
+      Object.assign(S[i], town[k]);
+      if (key) Object.assign(S[i], { name: town[k].name.split(' — ')[0] + ' — ' + (h.n || 'Troy'), city: h.a, address: h.a }, h.lat && h.lng ? { lat: h.lat, lng: h.lng } : {});
+    });
+    stopMarkers[0].setLatLng([S[0].lat, S[0].lng]);
+    stopMarkers[0].options.title = S[0].name;
+    render();
+  };
   setInterval(render, 30000); // refresh "x min ago" and countdowns
 
   function startFirebase() {

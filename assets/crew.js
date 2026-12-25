@@ -40,7 +40,10 @@
     // the coordinators' master switches: on unless a coordinator turned it off ('sos' or 'bus')
     isOn: (k) => (st.settings || {})[k] !== false,
   };
-  function changed() { renderAll(); listeners.forEach((f) => f(st)); }
+  function changed() {
+    if (Y.setHome) Y.setHome(st.member || st.admin ? (st.info || {}).home : null);
+    renderAll(); listeners.forEach((f) => f(st));
+  }
 
   // ---------- connect ----------
   let onMember = () => {}, lastMember = null;

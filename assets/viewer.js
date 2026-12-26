@@ -127,12 +127,12 @@
   // ---------- state + rendering ----------
   const state = { live: null, progress: Y.normalize(null), places: {} };
 
-  // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, lat, lng}) ----------
+  // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, a: address, lat, lng}) ----------
   // Shown only: the planned stops, their numbers and the bus tracking know nothing about them.
   const SLOW = 2.5; // m/s: the bus is standing (or creeping)
   const added = () => Object.entries(state.places || {})
     .filter(([, x]) => x && x.n && x.ts >= Y.opensAt()) // older ones were tests, or places before the yatra
-    .map(([k, x]) => ({ k, n: x.n, ts: x.ts, pos: typeof x.lat === 'number' && typeof x.lng === 'number' ? [x.lat, x.lng] : null }))
+    .map(([k, x]) => ({ k, n: x.n, ts: x.ts, a: x.a || '', pos: typeof x.lat === 'number' && typeof x.lng === 'number' ? [x.lat, x.lng] : null }))
     .sort((a, b) => a.ts - b.ts);
   // the planned stop it comes after: the last one reached when it was added
   const addedAfter = (x) => { let at = 0; S.forEach((s, i) => { const t = state.progress.arrived[i]; if (t != null && t <= x.ts) at = i; }); return at; };
@@ -142,7 +142,8 @@
     const at = Y.currentStop(state.progress, N) < 0 ? busStands() : null;
     return at ? { lat: at[0], lng: at[1] } : {};
   };
-  const mapsUrl = (pos) => 'https://www.google.com/maps/dir/?api=1&destination=' + pos.join(',');
+  // Directions go to the address, or to the pin if there is none
+  const mapsUrl = (x) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(x.a || x.pos.join(','));
   const addedPins = {};
   function drawAdded(list) {
     Object.keys(addedPins).forEach((k) => { if (!list.some((x) => x.k === k && x.pos)) { addedPins[k].remove(); delete addedPins[k]; } });
@@ -150,7 +151,10 @@
       const m = addedPins[x.k] || (addedPins[x.k] = L.marker(x.pos, { icon: L.divIcon({ className: '', html: '<div class="stop-pin iconic">📍</div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map));
       m.setLatLng(x.pos);
       if (m.getPopup()) return; // bound once, so an open popup survives the redraws
-      m.bindPopup(() => `<b>${esc(x.n)}</b><br><small>Added stop</small><br><a target="_blank" rel="noopener" href="${mapsUrl([m.getLatLng().lat, m.getLatLng().lng])}">Directions</a>`);
+      m.bindPopup(() => { // as it is when opened
+        const now = added().find((y) => y.k === x.k) || x;
+        return `<b>${esc(now.n)}</b><br>${now.a ? esc(now.a) : '<small>Added stop</small>'}<br><a target="_blank" rel="noopener" href="${mapsUrl(now)}">Directions</a>`;
+      });
     });
   }
   function addedHtml(x, here) {
@@ -159,12 +163,36 @@
           <div class="num iconic">📍</div>
           <div>
             <div class="name">${esc(x.n)}</div>
-            <div class="city">Added stop${x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x.pos)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
+            <div class="city">${esc(x.a || 'Added stop')}${x.a || x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
             <div class="times">Added ${Y.fmtTime(new Date(x.ts).toISOString(), T.tz)}</div>
             ${here ? '<div class="status">● Here now</div>' : ''}
-            ${admin ? `<button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
+            ${admin ? `<button type="button" class="act-edit" data-addr="${esc(x.k)}">✎ ${x.a ? 'Edit' : 'Add'} address</button> <button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
           </div></div>`;
   }
+  // coordinators: the address of an added stop (from the Yatra screen or Attendance)
+  Y.editAddress = (k, place) => {
+    const x = place || (state.places || {})[k];
+    if (!x) return;
+    const box = document.createElement('div');
+    box.className = 'sheet-wrap';
+    box.innerHTML = `<form class="sheet" role="dialog" aria-label="Address"><h3>${esc(x.n)}</h3>
+      <label class="small" for="addrIn">Address. Everyone sees it, guests too.</label>
+      <textarea id="addrIn" class="addr-in" rows="2" maxlength="150" placeholder="Street, town, state">${esc(x.a || '')}</textarea>
+      <p class="warn addr-err"></p>
+      <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
+    const f = box.querySelector('form');
+    box.onclick = (e) => { if (e.target === box || e.target.closest('[data-cancel]')) box.remove(); };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const a = f.querySelector('textarea').value.split('\n').map((t) => t.trim().replace(/\s+/g, ' ').replace(/,$/, '')).filter(Boolean).join(', ').slice(0, 150);
+      const b = f.querySelector('[type="submit"]');
+      b.disabled = true;
+      Y.store.update('places/' + k, { a: a || null }).then(() => { box.remove(); Y.toast(a ? 'Address saved ✓' : 'Address removed ✓'); })
+        .catch((err) => { b.disabled = false; f.querySelector('.addr-err').textContent = 'Could not save: ' + err.message; });
+    };
+    document.body.appendChild(box);
+    f.querySelector('textarea').focus();
+  };
   function pinAdded(k) {
     const l = state.live;
     if (!l || Date.now() - l.ts > 5 * 60000) { Y.toast('No fresh bus location. Try again when the map says "Live".'); return; }
@@ -329,6 +357,8 @@
   $('timeline').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b) { openActual(+b.dataset.act); return; }
+    const addr = e.target.closest('[data-addr]');
+    if (addr) { Y.editAddress(addr.dataset.addr); return; }
     const pin = e.target.closest('[data-pin]');
     if (pin) { pinAdded(pin.dataset.pin); return; }
     const el = e.target.closest('.stop');

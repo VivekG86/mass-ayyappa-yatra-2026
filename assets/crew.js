@@ -4,7 +4,7 @@
 //   members/{uid}: "<trip code>"                  written once when a phone joins
 //   guests/{uid}: "<guest code>"                 a guest phone: may read only the bus location, trail and times
 //   claims/{uid}/{pid}: true                      the people who use this phone
-//   places/{id}: {n, ts, lat, lng}                extra places added on the day (Attendance + the Yatra screen)
+//   places/{id}: {n, ts, a, lat, lng}             extra places added on the day (Attendance + the Yatra screen)
 //   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
 //   food/{stop}: {sponsor, note, by: ms, items: {id: {n, o}}}
 //   contacts/{stop}: {note, list: [{n: name, p: phone, e: email}]}   temple contacts, coordinators only
@@ -447,6 +447,7 @@
             <button type="button" class="combo-arrow" tabindex="-1" aria-label="Show places">▾</button>
             <ul id="placeList" class="combo-list" role="listbox" hidden></ul>
           </div>
+          <div class="small place-addr" hidden><span></span> <button type="button" class="act-edit" data-place-addr></button></div>
           <div class="roll-time">
             <label class="small" for="rtIn">Back on the bus by <span class="rt-hint">(everyone's alarm rings at this time)</span></label>
             <div class="rt-row"><input id="rtIn" class="rt-in" type="time" required><button type="button" class="btn primary small-btn" data-rt-set>Set</button>
@@ -461,6 +462,13 @@
     const place = curPlace();
     const inp = box.querySelector('.place-in');
     if (document.activeElement !== inp) inp.value = placeName(place);
+    // a place added on the day can have an address (shown on the Yatra screen)
+    const own = st.places[place], pa = box.querySelector('.place-addr');
+    pa.hidden = !own || !st.admin;
+    if (own) {
+      pa.querySelector('span').textContent = own.a || '';
+      pa.querySelector('button').textContent = own.a ? '✎ Edit address' : '✎ Add address';
+    }
     const att = st.att[place] || {};
     const here = list.filter(([pid]) => att[pid]).length, missing = list.length - here;
     const reorder = st.admin && st.reordering;
@@ -663,6 +671,7 @@
     }
     const opt = e.target.closest('.combo-list li[data-k], .combo-list li[data-new]');
     if (opt) { commitPlace(opt.dataset.k != null ? opt.dataset.k : null); return; }
+    if (e.target.closest('[data-place-addr]')) { Y.editAddress(curPlace(), st.places[curPlace()]); return; }
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
     if (e.target.closest('[data-rt-set]')) { setReturnTime(); return; }
     if (e.target.closest('[data-rt-clear]')) {

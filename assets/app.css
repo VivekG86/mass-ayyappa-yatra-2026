@@ -538,6 +538,9 @@ body.ringing .alarm:not([hidden]) .alarm-in { padding: 18px; border-radius: 20px
 .sheet-wrap[hidden] { display: none; }
 .sheet { background: #fff; width: 100%; max-width: 480px; border-radius: 18px 18px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
 .sheet h3 { margin: 0; }
+.addr-in { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; width: 100%; box-sizing: border-box; resize: vertical; }
+.place-addr { padding-bottom: 10px; }
+.place-addr[hidden] { display: none; }
 .act-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
 .act-row span { font-weight: 700; display: grid; }
 .act-row small { font-weight: 400; color: var(--muted); }

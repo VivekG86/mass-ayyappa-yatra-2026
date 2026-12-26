@@ -183,6 +183,9 @@
             "lng": {
               ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
             },
+            "a": {
+              ".validate": "newData.isString() && newData.val().length <= 150"
+            },
             "$other": {
               ".validate": false
             }

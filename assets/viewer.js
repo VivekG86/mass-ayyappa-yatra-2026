@@ -45,7 +45,6 @@
     maxZoom: 19, attribution: '© OpenStreetMap',
   }).addTo(map);
   const routeLine = L.polyline(ROUTE, { color: '#1d1a17', weight: 4, opacity: 0.35, dashArray: '6 8' }).addTo(map);
-  const trailLine = L.polyline([], { color: '#e8670c', weight: 5, opacity: 0.9 }).addTo(map);
   map.fitBounds(routeLine.getBounds(), { padding: [24, 24] });
   // The map starts on a hidden tab (Attendance is the home screen): size and frame it the first time it is shown.
   let mapShown = false;
@@ -126,7 +125,7 @@
   };
 
   // ---------- state + rendering ----------
-  const state = { live: null, progress: Y.normalize(null), trail: [] };
+  const state = { live: null, progress: Y.normalize(null) };
 
   function render() {
     const p = state.progress;
@@ -329,11 +328,6 @@
     };
   }
 
-  function setTrail(points) {
-    state.trail = points;
-    trailLine.setLatLngs(points);
-  }
-
   // ---------- data sources ----------
   // after store.js has loaded (it signs in first; nothing is readable without a trip code)
   if (window.FIREBASE_CONFIG && window.firebase) document.addEventListener('DOMContentLoaded', startFirebase);
@@ -362,12 +356,6 @@
     store.on('live', (v) => { state.live = v; render(); });
     store.on('progress', (v) => { state.progress = Y.normalize(v); render(); });
     store.on('schedule', (v) => { Y.applySchedule(S, v); render(); });
-    store.listen('trail', (snap) => {
-      const v = snap.val();
-      if (v.ts && v.ts < Y.opensAt()) return; // test points from before the trip
-      state.trail.push([v.lat, v.lng]);
-      trailLine.addLatLng([v.lat, v.lng]);
-    }, { event: 'child_added', limit: 4000 });
     firebase.database().ref('.info/connected').on('value', (s) => {
       if (!s.val() && !state.live) $('liveText').textContent = 'Connecting…';
     });

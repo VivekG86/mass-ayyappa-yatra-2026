@@ -48,7 +48,7 @@
   window.addEventListener('yatra:stops', () => changed()); // a stop was renamed
 
   // ---------- connect ----------
-  let onMember = () => {}, lastMember = null;
+  let onMember = () => {}, lastMember; // undefined until the server has answered
   if (store.mode !== 'off') {
     store.on('progress', (p) => { st.progress = Y.normalize(p); cache.progress = p; saveCache(); changed(); });
     store.on('boardBy', (v) => { st.boardBy = v; changed(); });
@@ -59,8 +59,10 @@
       st.admin = admin;
       st.visitor = guest != null;
       onMember = (v) => {
+        const was = lastMember;
         lastMember = v;
         if (st.joining) return; // a code being checked shows here before the server has accepted it
+        if (st.visitor && was === null && v != null) Y.toast('A coordinator gave you the swami screens 🙏'); // moved while the app was open
         st.member = v != null || st.admin; // coordinators are members automatically
         cache.member = st.member;
         saveCache();
@@ -127,6 +129,39 @@
   // Does this link belong to the name typed on that phone (or its child)? Old test links without a fitting name don't count as a login.
   const linkFits = (nm, pid, ppl) => !!(nm && ppl[pid] && (Y.matchName(fullName(nm), { [pid]: ppl[pid] }).list.length
     || (nm.k && Y.matchName(nm.k, { [pid]: ppl[pid] }).list.length)));
+
+  const nameKey = (n) => String(n).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // The travellers a guest's name could belong to, best match first.
+  const fits = (pr) => {
+    const ppl = st.people || {}, m = Y.matchName(fullName(pr), ppl);
+    return [...new Set([m.sure, ...m.list])].filter((pid) => pid && linkFits(pr, pid, ppl));
+  };
+  // Coordinators: a swami who came in with the guest code gets the swami screens, without typing anything on that phone.
+  // Every phone that gave this name with the guest code is moved.
+  async function moveToSwami(k) {
+    const uids = Object.keys(st.guests || {}).filter((uid) => {
+      const pr = (st.profiles || {})[uid];
+      return pr && uid !== st.uid && nameKey(fullName(pr)) === k
+        && !Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(pr, pid, st.people));
+    });
+    if (!uids.length) return;
+    const pr = st.profiles[uids[0]], typed = fullName(pr);
+    const phones = uids.length > 1 ? `${uids.length} phones` : 'phone';
+    const pid = await askSheet(`Move “${typed}” to swami`, `Which swami is this? Their ${phones} will open food, roommates, bus alarms and SOS, and can see the traveller names. Choose only if you are sure.`,
+      [...fits(pr).map((id) => [id, st.people[id].n]), [null, 'Cancel', 'primary']]);
+    if (!pid) return;
+    const name = st.people[pid].n;
+    try {
+      const code = await store.get('secret/joinCode'), up = {}, back = {};
+      if (!code) throw new Error('the swami code is not set');
+      uids.forEach((uid) => { up[`members/${uid}`] = code; up[`claims/${uid}/${pid}`] = true; back[`members/${uid}`] = null; back[`claims/${uid}/${pid}`] = null; });
+      await store.update('', up);
+      if (await askSheet('Moved ✓', `“${typed}” is now ${name}. Their ${phones} will change when the app is open and online.`, [[false, 'Done', 'primary'], [true, 'Undo: back to guest']])) {
+        await store.update('', back);
+        Y.toast(`${typed} is a guest again`);
+      }
+    } catch (err) { Y.toast('Could not save: ' + err.message); }
+  }
 
   // One question on a sheet; resolves to the value of the button tapped.
   function askSheet(title, text, choices) {
@@ -511,7 +546,7 @@
     const when = (ts) => new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: T.tz });
     const swamiPhone = (uid) => Object.keys((st.claimsAll || {})[uid] || {}).some((pid) => linkFits(st.profiles[uid], pid, st.people));
     // each name once, with its latest login, however many devices it is on (capitals and spaces don't matter)
-    const key = (n) => String(n).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const key = nameKey;
     const once = (rows, skip) => {
       const seen = new Set(skip);
       return rows.map(([, pr]) => pr).sort((x, y) => y.ts - x.ts).filter((pr) => { const k = key(fullName(pr)); return !seen.has(k) && seen.add(k); });
@@ -521,6 +556,7 @@
     const listed = inApp.map(([, p]) => key(p.n)); // a swami who also tried the guest code is already under "Logged in"
     // names given with the trip code that fit nobody: these phones see only the map
     const unmatched = once(others.filter(([uid, pr]) => !st.guests[uid] && !Y.matchName(fullName(pr), st.people).sure), listed);
+    const guestLi = (pr) => nameLi(pr).replace('</li>', fits(pr).length ? ` <button type="button" class="act-edit" data-mk-swami="${esc(key(fullName(pr)))}">Move to swami</button></li>` : '</li>');
     const guests = once(others.filter(([uid]) => st.guests[uid] && uid !== st.uid), [...listed, ...unmatched.map((pr) => key(fullName(pr)))]);
     box.querySelector('.roll-stats').insertAdjacentHTML('beforeend', `<details class="app-users" ${usersOpen ? 'open' : ''}><summary class="small">📱 App logins: ${inApp.length} of ${list.length} · ${notYet.length} not yet${guests.length ? ` · 👪 ${guests.length} guest${guests.length === 1 ? '' : 's'}` : ''}</summary>
       ${notYet.length ? `<h4 class="miss">Not logged in yet (${notYet.length})</h4><ul>${notYet.map(([, p]) => `<li>${esc(p.n)}</li>`).join('')}</ul>` : '<p class="small">Everyone has logged in 🙏</p>'}
@@ -529,7 +565,7 @@
         return `<li>${esc(p.n)}${typed.length ? ` <span class="muted">typed “${esc(typed.join('”, “'))}”</span>` : ''}</li>`;
       }).join('')}</ul>` : ''}
       ${unmatched.length ? `<h4>Name not on the traveller list (${unmatched.length})</h4><ul>${unmatched.map(nameLi).join('')}</ul><p class="small">Add the name under Coordinator tools → People, then ask them to enter the trip code again. Until then they see only the map (coordinators keep full access).</p>` : ''}
-      <h4>👪 Guests (${guests.length})</h4>${guests.length ? `<ul>${guests.map(nameLi).join('')}</ul>` : '<p class="small">No guest has given a name yet.</p>'}
+      <h4>👪 Guests (${guests.length})</h4>${guests.length ? `<ul>${guests.map(guestLi).join('')}</ul>${guests.some((pr) => fits(pr).length) ? '<p class="small"><b>Move to swami</b> shows for names that look like someone on the traveller list. Tap it only if you are sure it is that swami.</p>' : ''}` : '<p class="small">No guest has given a name yet.</p>'}
     </details>`);
     const tel = (n) => String(n).replace(/[^\d+]/g, '');
     const wa = (n) => { const d = tel(n).replace(/^\+/, ''); return d.length === 10 ? '1' + d : d; }; // US numbers without +1
@@ -674,6 +710,8 @@
     const opt = e.target.closest('.combo-list li[data-k], .combo-list li[data-new]');
     if (opt) { commitPlace(opt.dataset.k != null ? opt.dataset.k : null); return; }
     if (e.target.closest('[data-place-addr]')) { Y.editStop(curPlace(), st.places[curPlace()]); return; }
+    const mk = e.target.closest('[data-mk-swami]');
+    if (mk) { moveToSwami(mk.dataset.mkSwami); return; }
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
     if (e.target.closest('[data-rt-set]')) { setReturnTime(); return; }
     if (e.target.closest('[data-rt-clear]')) {

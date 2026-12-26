@@ -167,7 +167,7 @@
           }
         },
         "places": {
-          ".read": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists())",
+          ".read": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || root.child('trips/mass2026/members').child(auth.uid).exists() || root.child('trips/mass2026/guests').child(auth.uid).exists())",
           "$id": {
             ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true || root.child('trips/mass2026/coords').child(auth.uid).exists()) || (root.child('trips/mass2026/members').child(auth.uid).exists() && !data.exists() && newData.exists()))",
             ".validate": "newData.hasChildren(['n', 'ts'])",
@@ -176,6 +176,12 @@
             },
             "ts": {
               ".validate": "newData.isNumber()"
+            },
+            "lat": {
+              ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+            },
+            "lng": {
+              ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
             },
             "$other": {
               ".validate": false

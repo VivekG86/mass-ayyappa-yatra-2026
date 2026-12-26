@@ -4,7 +4,7 @@
 //   members/{uid}: "<trip code>"                  written once when a phone joins
 //   guests/{uid}: "<guest code>"                 a guest phone: may read only the bus location, trail and times
 //   claims/{uid}/{pid}: true                      the people who use this phone
-//   places/{id}: {n, ts}                          extra attendance places added on the day
+//   places/{id}: {n, ts, lat, lng}                extra places added on the day (Attendance + the Yatra screen)
 //   att/{place}/{pid}: ms                         on the bus at that place (a stop index or a places id)
 //   food/{stop}: {sponsor, note, by: ms, items: {id: {n, o}}}
 //   contacts/{stop}: {note, list: [{n: name, p: phone, e: email}]}   temple contacts, coordinators only
@@ -568,7 +568,7 @@
       if (same) k = same[0];
       else {
         k = store.newKey();
-        const v = { n, ts: Date.now() };
+        const v = Object.assign({ n, ts: Date.now() }, Y.busSpot ? Y.busSpot() : {}); // also shown on the Yatra screen
         st.places = Object.assign({}, st.places, { [k]: v });
         store.set('places/' + k, v).then(() => Y.toast('New place saved: ' + n))
           .catch((err) => { delete st.places[k]; st.rollStop = null; renderRoll(); Y.toast('Could not save the place: ' + err.message); });

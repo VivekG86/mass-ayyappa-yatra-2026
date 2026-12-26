@@ -125,7 +125,51 @@
   };
 
   // ---------- state + rendering ----------
-  const state = { live: null, progress: Y.normalize(null) };
+  const state = { live: null, progress: Y.normalize(null), places: {} };
+
+  // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, lat, lng}) ----------
+  // Shown only: the planned stops, their numbers and the bus tracking know nothing about them.
+  const SLOW = 2.5; // m/s: the bus is standing (or creeping)
+  const added = () => Object.entries(state.places || {})
+    .filter(([, x]) => x && x.n && x.ts >= Y.opensAt()) // older ones were tests, or places before the yatra
+    .map(([k, x]) => ({ k, n: x.n, ts: x.ts, pos: typeof x.lat === 'number' && typeof x.lng === 'number' ? [x.lat, x.lng] : null }))
+    .sort((a, b) => a.ts - b.ts);
+  // the planned stop it comes after: the last one reached when it was added
+  const addedAfter = (x) => { let at = 0; S.forEach((s, i) => { const t = state.progress.arrived[i]; if (t != null && t <= x.ts) at = i; }); return at; };
+  // where the bus stands now, or null (moving, or no fresh location)
+  const busStands = () => { const l = state.live; return l && Date.now() - l.ts < 5 * 60000 && !(l.speed > SLOW) ? [l.lat, l.lng] : null; };
+  Y.busSpot = () => { // for a new place: only between planned stops, so a place typed in early gets no wrong pin
+    const at = Y.currentStop(state.progress, N) < 0 ? busStands() : null;
+    return at ? { lat: at[0], lng: at[1] } : {};
+  };
+  const mapsUrl = (pos) => 'https://www.google.com/maps/dir/?api=1&destination=' + pos.join(',');
+  const addedPins = {};
+  function drawAdded(list) {
+    Object.keys(addedPins).forEach((k) => { if (!list.some((x) => x.k === k && x.pos)) { addedPins[k].remove(); delete addedPins[k]; } });
+    list.filter((x) => x.pos).forEach((x) => {
+      const m = addedPins[x.k] || (addedPins[x.k] = L.marker(x.pos, { icon: L.divIcon({ className: '', html: '<div class="stop-pin iconic">📍</div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map));
+      m.setLatLng(x.pos);
+      if (m.getPopup()) return; // bound once, so an open popup survives the redraws
+      m.bindPopup(() => `<b>${esc(x.n)}</b><br><small>Added stop</small><br><a target="_blank" rel="noopener" href="${mapsUrl([m.getLatLng().lat, m.getLatLng().lng])}">Directions</a>`);
+    });
+  }
+  function addedHtml(x, here) {
+    const admin = Y.role && Y.role() === 'admin';
+    return `<div class="stop ${here ? 'here' : ''}" data-x="${esc(x.k)}">
+          <div class="num iconic">📍</div>
+          <div>
+            <div class="name">${esc(x.n)}</div>
+            <div class="city">Added stop${x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x.pos)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
+            <div class="times">Added ${Y.fmtTime(new Date(x.ts).toISOString(), T.tz)}</div>
+            ${here ? '<div class="status">● Here now</div>' : ''}
+            ${admin ? `<button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
+          </div></div>`;
+  }
+  function pinAdded(k) {
+    const l = state.live;
+    if (!l || Date.now() - l.ts > 5 * 60000) { Y.toast('No fresh bus location. Try again when the map says "Live".'); return; }
+    Y.store.update('places/' + k, { lat: l.lat, lng: l.lng }).then(() => Y.toast('Pin saved ✓')).catch((err) => Y.toast('Could not save: ' + err.message));
+  }
 
   function render() {
     const p = state.progress;
@@ -164,6 +208,11 @@
     }
     $('tripBar').style.width = along == null ? '0%' : Math.min(100, (along / TOTAL) * 100).toFixed(1) + '%';
 
+    // an added stop the bus is standing at
+    const extra = added(), stands = cur < 0 ? busStands() : null;
+    const hereX = stands ? extra.filter((x) => x.pos && Y.distM(stands, x.pos) < 400).pop() : null;
+    drawAdded(extra);
+
     // now card
     const meta = [];
     if (nx === -1 && p.arrived[N - 1]) {
@@ -184,8 +233,9 @@
       if (s.depart) meta.push(`Planned departure <b>${Y.fmtTime(s.depart, T.tz)}</b>`);
     } else if (nx > 0) {
       const s = S[nx];
-      $('nowLabel').textContent = 'On the way to';
-      $('nowHeadline').textContent = s.name;
+      $('nowLabel').textContent = hereX ? 'At a stop' : 'On the way to';
+      $('nowHeadline').textContent = hereX ? hereX.n : s.name;
+      if (hereX) meta.push(`Next: <b>${esc(s.name)}</b>`);
       if (remain != null) {
         meta.push(`<b>${Math.round(remain)} mi</b> to go`);
         meta.push(`ETA <b>${etaClock(remain)}</b>`);
@@ -208,7 +258,7 @@
       const st = status(i, cur, nx);
       if (stopMarkers[i]) stopMarkers[i].setIcon(pinIcon(i, i === 0 ? (p.departed[0] ? 'done' : '') : st));
     });
-    renderTimeline(cur, nx, remain);
+    renderTimeline(cur, nx, remain, extra, hereX);
   }
 
   function status(i, cur, nx) {
@@ -227,18 +277,23 @@
     return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m % 60}m`;
   }
 
-  function renderTimeline(cur, nx, remain) {
+  function renderTimeline(cur, nx, remain, extra, hereX) {
     const p = state.progress;
     const days = {};
     S.forEach((s, i) => {
       const key = Y.fmtDay(s.arrive || s.depart, T.tz);
       (days[key] = days[key] || []).push(i);
+      extra.filter((x) => addedAfter(x) === i).forEach((x) => {
+        const d = Y.fmtDay(new Date(x.ts).toISOString(), T.tz);
+        (days[d] = days[d] || []).push(x);
+      });
     });
     let html = '', dayNo = 0;
     for (const [day, list] of Object.entries(days)) {
       dayNo++;
       html += `<div class="day"><h2>Day ${dayNo} · ${day}</h2>`;
       for (const i of list) {
+        if (typeof i === 'object') { html += addedHtml(i, hereX && hereX.k === i.k); continue; }
         const s = S[i], st = status(i, cur, nx);
         const o = s._orig || s, ft = (iso) => Y.fmtTime(iso, T.tz);
         const est = [o.arrive && 'arrive ' + ft(o.arrive), o.depart && 'depart ' + ft(o.depart)].filter(Boolean).join(' · ');
@@ -274,8 +329,19 @@
   $('timeline').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b) { openActual(+b.dataset.act); return; }
+    const pin = e.target.closest('[data-pin]');
+    if (pin) { pinAdded(pin.dataset.pin); return; }
     const el = e.target.closest('.stop');
     if (!el) return;
+    if (el.dataset.x) {
+      const mk = addedPins[el.dataset.x];
+      if (!mk) return;
+      pauseFollow();
+      map.setView(mk.getLatLng(), 14);
+      mk.openPopup();
+      if (window.innerWidth <= 820) window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const i = +el.dataset.i, s = S[i];
     pauseFollow();
     map.setView([s.lat, s.lng], 14);
@@ -355,6 +421,7 @@
     const store = Y.store;
     store.on('live', (v) => { state.live = v; render(); });
     store.on('progress', (v) => { state.progress = Y.normalize(v); render(); });
+    store.on('places', (v) => { state.places = v || {}; render(); });
     store.on('schedule', (v) => { Y.applySchedule(S, v); render(); });
     firebase.database().ref('.info/connected').on('value', (s) => {
       if (!s.val() && !state.live) $('liveText').textContent = 'Connecting…';

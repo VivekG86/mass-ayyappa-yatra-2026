@@ -154,11 +154,13 @@
   // Directions go to the address, or to the pin if there is none
   const mapsUrl = (x) => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(x.a || x.pos.join(','));
   const addedPins = {};
+  const addedIcon = (visited) => L.divIcon({ className: '', html: `<div class="stop-pin iconic ${visited ? 'done' : ''}">☕</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
   function drawAdded(list) {
     Object.keys(addedPins).forEach((k) => { if (!list.some((x) => x.k === k && x.pos)) { addedPins[k].remove(); delete addedPins[k]; } });
     list.filter((x) => x.pos).forEach((x) => {
-      const m = addedPins[x.k] || (addedPins[x.k] = L.marker(x.pos, { icon: L.divIcon({ className: '', html: '<div class="stop-pin iconic">📍</div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map));
+      const m = addedPins[x.k] || (addedPins[x.k] = L.marker(x.pos, { icon: addedIcon(false) }).addTo(map));
       m.setLatLng(x.pos);
+      if (m.visited !== !!x.ar) { m.visited = !!x.ar; m.setIcon(addedIcon(m.visited)); }
       if (m.getPopup()) return; // bound once, so an open popup survives the redraws
       m.bindPopup(() => { // as it is when opened
         const now = added().find((y) => y.k === x.k) || x;
@@ -171,7 +173,7 @@
     const t = (ms) => Y.fmtTime(new Date(ms).toISOString(), T.tz);
     const act = [x.ar && 'arrived ' + t(x.ar), x.de && 'left ' + t(x.de)].filter(Boolean).join(' · ');
     return `<div class="stop ${here ? 'here' : x.ar ? 'done' : ''}" data-x="${esc(x.k)}">
-          <div class="num iconic">📍</div>
+          <div class="num iconic">☕</div>
           <div>
             <div class="name">${esc(x.n)}</div>
             <div class="city">${esc(x.a || 'Added stop')}${x.a || x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>

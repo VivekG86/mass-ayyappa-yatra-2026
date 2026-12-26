@@ -1,5 +1,5 @@
 // Service worker: lets the app open with weak or no signal, and shows bus-time notifications.
-const VERSION = 'yatra-v48';
+const VERSION = 'yatra-v49';
 self.window = self; importScripts('assets/config.js'); // PUSH_CONFIG: where the push service is
 const SHELL = [
   './', 'index.html', 'tracker.html', 'paused.html', 'manifest.webmanifest',

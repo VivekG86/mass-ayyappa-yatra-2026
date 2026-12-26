@@ -128,17 +128,25 @@
   Y.applyStopInfo(S, null); // keeps the original names
   const state = { live: null, progress: Y.normalize(null), places: {} };
 
-  // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, a: address, lat, lng}) ----------
+  // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, a: address, lat, lng, ar: arrived, de: left}) ----------
   // Shown only: the planned stops, their numbers and the bus tracking know nothing about them.
   const SLOW = 2.5; // m/s: the bus is standing (or creeping)
   const added = () => Object.entries(state.places || {})
     .filter(([, x]) => x && x.n && x.ts >= Y.opensAt()) // older ones were tests, or places before the yatra
-    .map(([k, x]) => ({ k, n: x.n, ts: x.ts, a: x.a || '', pos: typeof x.lat === 'number' && typeof x.lng === 'number' ? [x.lat, x.lng] : null }))
-    .sort((a, b) => a.ts - b.ts);
-  // the planned stop it comes after: the last one reached when it was added
-  const addedAfter = (x) => { let at = 0; S.forEach((s, i) => { const t = state.progress.arrived[i]; if (t != null && t <= x.ts) at = i; }); return at; };
+    .map(([k, x]) => ({ k, n: x.n, ts: x.ts, at: x.ar || x.ts, ar: x.ar || null, de: x.de || null, a: x.a || '', pos: typeof x.lat === 'number' && typeof x.lng === 'number' ? [x.lat, x.lng] : null }))
+    .sort((a, b) => a.at - b.at);
+  // the planned stop it comes after: the last one reached before it (its arrival time, or else when it was added)
+  const addedAfter = (x) => { let at = 0; S.forEach((s, i) => { const t = state.progress.arrived[i]; if (t != null && t <= x.at) at = i; }); return at; };
   // where the bus stands now, or null (moving, or no fresh location)
   const busStands = () => { const l = state.live; return l && Date.now() - l.ts < 5 * 60000 && !(l.speed > SLOW) ? [l.lat, l.lng] : null; };
+  // the added stop the bus is at: arrived and not left (by the times entered), or standing at its pin
+  function addedHere(list, cur) {
+    if (cur >= 0) return null;
+    const stands = busStands(), l = state.live, moving = l && Date.now() - l.ts < 5 * 60000 && l.speed > SLOW;
+    const last = Math.max(0, ...Object.values(state.progress.arrived));
+    return list.filter((x) => !x.de && ((x.pos && stands && Y.distM(stands, x.pos) < 400)
+      || (x.ar && x.ar > last && !moving && Date.now() - x.ar < 3 * 3600000))).pop() || null;
+  }
   Y.busSpot = () => { // for a new place: only between planned stops, so a place typed in early gets no wrong pin
     const at = Y.currentStop(state.progress, N) < 0 ? busStands() : null;
     return at ? { lat: at[0], lng: at[1] } : {};
@@ -160,14 +168,16 @@
   }
   function addedHtml(x, here) {
     const admin = Y.role && Y.role() === 'admin';
-    return `<div class="stop ${here ? 'here' : ''}" data-x="${esc(x.k)}">
+    const t = (ms) => Y.fmtTime(new Date(ms).toISOString(), T.tz);
+    const act = [x.ar && 'arrived ' + t(x.ar), x.de && 'left ' + t(x.de)].filter(Boolean).join(' · ');
+    return `<div class="stop ${here ? 'here' : x.ar ? 'done' : ''}" data-x="${esc(x.k)}">
           <div class="num iconic">📍</div>
           <div>
             <div class="name">${esc(x.n)}</div>
             <div class="city">${esc(x.a || 'Added stop')}${x.a || x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
-            <div class="times">Added ${Y.fmtTime(new Date(x.ts).toISOString(), T.tz)}</div>
-            ${here ? '<div class="status">● Here now</div>' : ''}
-            ${admin ? `<button type="button" class="act-edit" data-addr="${esc(x.k)}">✎ Edit name / address</button> <button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
+            ${act ? `<div class="actual"><span class="lbl">Actual</span> ${act}</div>` : `<div class="times">Added ${t(x.ts)}</div>`}
+            ${here ? '<div class="status">● Here now</div>' : x.ar ? '<div class="status">✓ Visited</div>' : ''}
+            ${admin ? `<button type="button" class="act-edit" data-act="${esc(x.k)}">✎ ${act ? 'Edit' : 'Enter'} actual time</button> <button type="button" class="act-edit" data-addr="${esc(x.k)}">✎ Edit name / address</button> <button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
           </div></div>`;
   }
   // Coordinators: the name and address of a stop. k = a planned stop's number, or the id of an added one (place: its record).
@@ -248,8 +258,7 @@
     $('tripBar').style.width = along == null ? '0%' : Math.min(100, (along / TOTAL) * 100).toFixed(1) + '%';
 
     // an added stop the bus is standing at
-    const extra = added(), stands = cur < 0 ? busStands() : null;
-    const hereX = stands ? extra.filter((x) => x.pos && Y.distM(stands, x.pos) < 400).pop() : null;
+    const extra = added(), hereX = addedHere(extra, cur);
     drawAdded(extra);
 
     // now card
@@ -367,7 +376,7 @@
   }
   $('timeline').addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
-    if (b) { openActual(+b.dataset.act); return; }
+    if (b) { openActual(b.dataset.act); return; }
     const addr = e.target.closest('[data-addr]');
     if (addr) { Y.editStop(addr.dataset.addr); return; }
     const pin = e.target.closest('[data-pin]');
@@ -392,8 +401,12 @@
   });
 
   // ---------- coordinators: enter the actual arrive / leave time of a stop ----------
-  function openActual(i) {
-    const s = S[i], p = state.progress, o = s._orig || s;
+  function openActual(key) { // a planned stop's number, or the id of an added one
+    const own = S[key] ? null : added().find((x) => x.k === key);
+    if (!S[key] && !own) return;
+    const i = own ? 1 : +key; // an added stop has both times, like any stop on the way
+    const s = own ? { name: own.n } : S[i], o = own ? {} : s._orig || s;
+    const p = own ? { arrived: { [i]: own.ar }, departed: { [i]: own.de } } : state.progress;
     const hhmm = (ms) => (ms == null ? '' : Y.toInput(ms, T.tz).slice(11, 16));
     let box = $('actualSheet');
     if (!box) { box = document.createElement('div'); box.id = 'actualSheet'; box.className = 'sheet-wrap'; document.body.appendChild(box); }
@@ -411,7 +424,7 @@
     // a time like 7:41 belongs to the day of the planned time (or the day before/after, whichever is closest)
     const toMs = (k, v) => {
       if (!v) return null;
-      const plan = Date.parse(k === 'arrived' ? (o.arrive || o.depart) : (o.depart || o.arrive));
+      const plan = own ? own.at : Date.parse(k === 'arrived' ? (o.arrive || o.depart) : (o.depart || o.arrive));
       let ms = Y.fromInput(Y.toInput(plan, T.tz).slice(0, 10) + 'T' + v, T.utcOffset);
       while (ms - plan > 12 * 3600e3) ms -= 86400e3;
       while (plan - ms > 12 * 3600e3) ms += 86400e3;
@@ -426,6 +439,12 @@
       box.querySelectorAll('input[data-k]').forEach((inp) => { v[inp.dataset.k] = toMs(inp.dataset.k, inp.value); });
       if (v.arrived != null && v.departed != null && v.departed < v.arrived) { msg('"Left" is before "Arrived". Please check the times.'); return; }
       if (i > 0 && v.departed != null && v.arrived == null) { msg('Enter "Arrived" too.'); return; }
+      if (own) {
+        msg('Saving…');
+        Y.store.update('places/' + key, { ar: v.arrived, de: v.departed }).then(() => { box.hidden = true; Y.toast('Saved ' + own.n + ' ✓'); })
+          .catch((err) => msg('Could not save: ' + err.message));
+        return;
+      }
       const up = {};
       if ('arrived' in v) up['arrived/' + i] = v.arrived;
       if ('departed' in v) up['departed/' + i] = v.departed;

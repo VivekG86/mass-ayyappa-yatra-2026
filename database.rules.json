@@ -202,6 +202,12 @@
             "a": {
               ".validate": "newData.isString() && newData.val().length <= 150"
             },
+            "ar": {
+              ".validate": "newData.isNumber()"
+            },
+            "de": {
+              ".validate": "newData.isNumber()"
+            },
             "$other": {
               ".validate": false
             }

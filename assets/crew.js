@@ -45,6 +45,8 @@
     renderAll(); listeners.forEach((f) => f(st));
   }
 
+  window.addEventListener('yatra:stops', () => changed()); // a stop was renamed
+
   // ---------- connect ----------
   let onMember = () => {}, lastMember = null;
   if (store.mode !== 'off') {
@@ -467,7 +469,7 @@
     pa.hidden = !own || !st.admin;
     if (own) {
       pa.querySelector('span').textContent = own.a || '';
-      pa.querySelector('button').textContent = own.a ? '✎ Edit address' : '✎ Add address';
+      pa.querySelector('button').textContent = '✎ Edit name / address';
     }
     const att = st.att[place] || {};
     const here = list.filter(([pid]) => att[pid]).length, missing = list.length - here;
@@ -671,7 +673,7 @@
     }
     const opt = e.target.closest('.combo-list li[data-k], .combo-list li[data-new]');
     if (opt) { commitPlace(opt.dataset.k != null ? opt.dataset.k : null); return; }
-    if (e.target.closest('[data-place-addr]')) { Y.editAddress(curPlace(), st.places[curPlace()]); return; }
+    if (e.target.closest('[data-place-addr]')) { Y.editStop(curPlace(), st.places[curPlace()]); return; }
     if (e.target.closest('[data-reorder]')) { st.reordering = !st.reordering; renderRoll(); return; }
     if (e.target.closest('[data-rt-set]')) { setReturnTime(); return; }
     if (e.target.closest('[data-rt-clear]')) {

@@ -29,6 +29,7 @@
     Y.store.on('boardBy', (v) => { const first = !loaded.board; board = v; loaded.board = true; if (v && v.m) lastBoard = undefined; if (first) publishBoardBy(); });
     store.onProgress((p) => { loaded.progress = true; progress = Y.normalize(p); renderStops(); renderEditors(); publishBoardBy(); });
     store.onSchedule((s) => { loaded.schedule = true; schedule = s || {}; Y.applySchedule(S, schedule); renderEditors(); publishBoardBy(); });
+    Y.store.on('stopInfo', (v) => { Y.applyStopInfo(S, v); renderStops(); renderEditors(); });
     if (localStorage.getItem('yatra-sharing') === '1') start(); // resume after a reload
   });
   store.onConnected((on) => { $('kNet').textContent = on ? 'Online' : 'Offline — updates will be sent when signal returns'; });
@@ -148,11 +149,12 @@
   }
 
   // ---------- quick stop buttons ----------
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function renderStops() {
     const cur = Y.currentStop(progress, N), nx = Y.nextStop(progress, N);
     if (nx === -1 && cur === -1) $('stopNow').textContent = 'Trip complete.';
-    else if (cur >= 0) $('stopNow').innerHTML = `At <b>${S[cur].name}</b>. Next: ${S[cur + 1] ? S[cur + 1].name : '—'}`;
-    else $('stopNow').innerHTML = `Driving to <b>${S[nx].name}</b>`;
+    else if (cur >= 0) $('stopNow').innerHTML = `At <b>${esc(S[cur].name)}</b>. Next: ${S[cur + 1] ? esc(S[cur + 1].name) : '—'}`;
+    else $('stopNow').innerHTML = `Driving to <b>${esc(S[nx].name)}</b>`;
     $('arriveBtn').disabled = cur >= 0 || nx === -1;
     $('departBtn').disabled = cur < 0 || cur === N - 1;
     $('arriveBtn').textContent = nx >= 0 && cur < 0 ? 'Arrived at ' + S[nx].name : 'Mark arrived';

@@ -97,6 +97,19 @@
     });
   }
 
+  // Names and addresses the coordinators changed: stopInfo/{i} = {n, a}. The start and drop-off (a home) are not part of it.
+  // Only the words change: the map pin and the place where the arrival is noticed stay.
+  function applyStopInfo(stops, info) {
+    stops.forEach((s, i) => {
+      if (s.home) return;
+      if (!s._text) s._text = { name: s.name, address: s.address };
+      const o = (info && info[i]) || {};
+      s.name = o.n || s._text.name;
+      s.address = o.a || s._text.address;
+      s.newAddress = !!o.a;
+    });
+  }
+
   // ---------- on time / late / early, against the original plan (the reservation) ----------
   const ON_TIME_MIN = 5; // within 5 minutes counts as on time
   const planned = (s, k) => { const v = s._orig ? s._orig[k] : s[k]; return v ? Date.parse(v) : null; };
@@ -123,6 +136,6 @@
       : { cls: 'early', text: fmtMins(d.mins) + ' early' };
   }
 
-  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, opensAt, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule,
+  window.Yatra = { distMi, distM, fmtTime, fmtDay, ago, fmtDur, normalize, opensAt, currentStop, nextStop, autoProgress, toInput, fromInput, applySchedule, applyStopInfo,
     planned, stopDelay, tripDelay, lagLabel };
 })();

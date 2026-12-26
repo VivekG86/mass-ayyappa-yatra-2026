@@ -125,6 +125,7 @@
   };
 
   // ---------- state + rendering ----------
+  Y.applyStopInfo(S, null); // keeps the original names
   const state = { live: null, progress: Y.normalize(null), places: {} };
 
   // ---------- stops added on the day (Attendance → Place: places/{id} = {n, ts, a: address, lat, lng}) ----------
@@ -166,32 +167,42 @@
             <div class="city">${esc(x.a || 'Added stop')}${x.a || x.pos ? `<a class="dir" target="_blank" rel="noopener" href="${mapsUrl(x)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
             <div class="times">Added ${Y.fmtTime(new Date(x.ts).toISOString(), T.tz)}</div>
             ${here ? '<div class="status">● Here now</div>' : ''}
-            ${admin ? `<button type="button" class="act-edit" data-addr="${esc(x.k)}">✎ ${x.a ? 'Edit' : 'Add'} address</button> <button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
+            ${admin ? `<button type="button" class="act-edit" data-addr="${esc(x.k)}">✎ Edit name / address</button> <button type="button" class="act-edit" data-pin="${esc(x.k)}">📍 ${x.pos ? 'Move the pin to' : 'Put a pin'} where the bus is now</button>` : ''}
           </div></div>`;
   }
-  // coordinators: the address of an added stop (from the Yatra screen or Attendance)
-  Y.editAddress = (k, place) => {
-    const x = place || (state.places || {})[k];
+  // Coordinators: the name and address of a stop. k = a planned stop's number, or the id of an added one (place: its record).
+  Y.editStop = (k, place) => {
+    const plan = S[k] && !S[k].home ? S[k] : null;
+    const x = plan ? { n: plan.name, a: plan.address } : place || (state.places || {})[k];
     if (!x) return;
+    const max = plan ? 60 : 40;
     const box = document.createElement('div');
     box.className = 'sheet-wrap';
-    box.innerHTML = `<form class="sheet" role="dialog" aria-label="Address"><h3>${esc(x.n)}</h3>
-      <label class="small" for="addrIn">Address. Everyone sees it, guests too.</label>
+    box.innerHTML = `<form class="sheet" role="dialog" aria-label="Edit stop"><h3>Edit stop</h3>
+      <label class="small" for="stopNameIn">Name</label>
+      <textarea id="stopNameIn" class="addr-in" rows="1" maxlength="${max}" enterkeyhint="next">${esc(x.n)}</textarea>
+      <label class="small" for="addrIn">Address</label>
       <textarea id="addrIn" class="addr-in" rows="2" maxlength="150" placeholder="Street, town, state">${esc(x.a || '')}</textarea>
+      <p class="small">Everyone sees these, guests too.${plan ? ' The map pin stays where it was. If the bus goes to a different place, enter the arrival time by hand. Leave a box empty to go back to the original.' : ''}</p>
       <p class="warn addr-err"></p>
       <div class="row"><button type="submit" class="btn primary">Save</button><button type="button" class="btn" data-cancel>Cancel</button></div></form>`;
-    const f = box.querySelector('form');
+    const f = box.querySelector('form'), nameIn = f.querySelector('#stopNameIn'), addrIn = f.querySelector('#addrIn'), errEl = f.querySelector('.addr-err');
+    nameIn.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addrIn.focus(); } };
     box.onclick = (e) => { if (e.target === box || e.target.closest('[data-cancel]')) box.remove(); };
     f.onsubmit = (e) => {
       e.preventDefault();
-      const a = f.querySelector('textarea').value.split('\n').map((t) => t.trim().replace(/\s+/g, ' ').replace(/,$/, '')).filter(Boolean).join(', ').slice(0, 150);
+      const n = nameIn.value.trim().replace(/\s+/g, ' ').slice(0, max);
+      const a = addrIn.value.split('\n').map((t) => t.trim().replace(/\s+/g, ' ').replace(/,$/, '')).filter(Boolean).join(', ').slice(0, 150);
+      if (!n && !plan) { errEl.textContent = 'Please enter a name.'; return; }
       const b = f.querySelector('[type="submit"]');
       b.disabled = true;
-      Y.store.update('places/' + k, { a: a || null }).then(() => { box.remove(); Y.toast(a ? 'Address saved ✓' : 'Address removed ✓'); })
-        .catch((err) => { b.disabled = false; f.querySelector('.addr-err').textContent = 'Could not save: ' + err.message; });
+      const save = plan // only what differs from the original is kept
+        ? Y.store.set('stopInfo/' + k, { n: n && n !== plan._text.name ? n : null, a: a && a !== plan._text.address ? a : null })
+        : Y.store.update('places/' + k, { n, a: a || null });
+      save.then(() => { box.remove(); Y.toast('Stop saved ✓'); })
+        .catch((err) => { b.disabled = false; errEl.textContent = 'Could not save: ' + err.message; });
     };
     document.body.appendChild(box);
-    f.querySelector('textarea').focus();
   };
   function pinAdded(k) {
     const l = state.live;
@@ -337,12 +348,12 @@
         else if (st === 'next' && remain != null) line = `Next · ~${Math.round(remain)} mi · ETA ${etaClock(remain)}`;
         else if (st === 'next') line = 'Next stop';
         if (i === 0 && p.departed[0]) line = '';
-        const edit = Y.role && Y.role() === 'admin' ? `<button type="button" class="act-edit" data-act="${i}">✎ ${act ? 'Edit' : 'Enter'} actual time</button>` : '';
+        const edit = Y.role && Y.role() === 'admin' ? `<button type="button" class="act-edit" data-act="${i}">✎ ${act ? 'Edit' : 'Enter'} actual time</button>${s.home ? '' : ` <button type="button" class="act-edit" data-addr="${i}">✎ Edit name / address</button>`}` : '';
         html += `<div class="stop ${i === 0 && p.departed[0] ? 'done' : st} ${i === N - 1 ? 'last' : ''}" data-i="${i}">
           <div class="num ${S[i].final ? 'final' : S[i].temple ? 'temple' : S[i].icon ? 'iconic' : ''} ${i === 0 ? 'start' : ''}">${badge(i)}</div>
           <div>
             <div class="name">${esc(s.name)}${s.final ? ' <span class="final-chip">Ayyappa Temple</span>' : ''}</div>
-            <div class="city">${esc(s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
+            <div class="city">${esc(s.newAddress ? s.address : s.city)}${s.address ? `<a class="dir" target="_blank" rel="noopener" href="${dirUrl(s)}" onclick="event.stopPropagation()">Directions ↗</a>` : ''}</div>
             <div class="times">${times}</div>
             ${actual}
             ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
@@ -358,7 +369,7 @@
     const b = e.target.closest('[data-act]');
     if (b) { openActual(+b.dataset.act); return; }
     const addr = e.target.closest('[data-addr]');
-    if (addr) { Y.editAddress(addr.dataset.addr); return; }
+    if (addr) { Y.editStop(addr.dataset.addr); return; }
     const pin = e.target.closest('[data-pin]');
     if (pin) { pinAdded(pin.dataset.pin); return; }
     const el = e.target.closest('.stop');
@@ -451,6 +462,12 @@
     const store = Y.store;
     store.on('live', (v) => { state.live = v; render(); });
     store.on('progress', (v) => { state.progress = Y.normalize(v); render(); });
+    store.on('stopInfo', (v) => {
+      Y.applyStopInfo(S, v);
+      stopMarkers.forEach((m, i) => { if (m) m.options.title = S[i].name; });
+      render();
+      window.dispatchEvent(new Event('yatra:stops')); // Attendance, Food, … show the names too
+    });
     store.on('places', (v) => { state.places = v || {}; render(); });
     store.on('schedule', (v) => { Y.applySchedule(S, v); render(); });
     firebase.database().ref('.info/connected').on('value', (s) => {

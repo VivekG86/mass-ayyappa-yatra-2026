@@ -345,10 +345,9 @@
       for (const i of list) {
         if (typeof i === 'object') { html += addedHtml(i, hereX && hereX.k === i.k); continue; }
         const s = S[i], st = status(i, cur, nx);
-        const o = s._orig || s, ft = (iso) => Y.fmtTime(iso, T.tz);
-        const est = [o.arrive && 'arrive ' + ft(o.arrive), o.depart && 'depart ' + ft(o.depart)].filter(Boolean).join(' · ');
-        const times = (est ? '<span class="lbl">Est.</span> ' + est : '')
-          + (s.changed ? `<div class="revised">Updated: ${[s.arrive && 'arrive ' + ft(s.arrive), s.depart && 'depart ' + ft(s.depart)].filter(Boolean).join(' · ')}</div>` : '');
+        const ft = (iso) => Y.fmtTime(iso, T.tz);
+        const est = [s.arrive && 'arrive ' + ft(s.arrive), s.depart && 'depart ' + ft(s.depart)].filter(Boolean).join(' · ');
+        const times = est ? '<span class="lbl">Est.</span> ' + est : ''; // a time changed by a coordinator replaces the original one
         const t = (ts) => Y.fmtTime(new Date(ts).toISOString(), T.tz);
         const act = [p.arrived[i] != null && i > 0 && 'arrived ' + t(p.arrived[i]), p.departed[i] != null && 'left ' + t(p.departed[i])].filter(Boolean).join(' · ');
         const lag = Y.lagLabel(Y.stopDelay(p, S, i));
@@ -407,7 +406,7 @@
     const own = S[key] ? null : added().find((x) => x.k === key);
     if (!S[key] && !own) return;
     const i = own ? 1 : +key; // an added stop has both times, like any stop on the way
-    const s = own ? { name: own.n } : S[i], o = own ? {} : s._orig || s;
+    const s = own ? { name: own.n } : S[i], o = own ? {} : s;
     const p = own ? { arrived: { [i]: own.ar }, departed: { [i]: own.de } } : state.progress;
     const hhmm = (ms) => (ms == null ? '' : Y.toInput(ms, T.tz).slice(11, 16));
     let box = $('actualSheet');

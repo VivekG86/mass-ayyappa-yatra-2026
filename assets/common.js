@@ -110,9 +110,9 @@
     });
   }
 
-  // ---------- on time / late / early, against the original plan (the reservation) ----------
+  // ---------- on time / late / early, against the planned times on the screen (with the coordinators' changes) ----------
   const ON_TIME_MIN = 5; // within 5 minutes counts as on time
-  const planned = (s, k) => { const v = s._orig ? s._orig[k] : s[k]; return v ? Date.parse(v) : null; };
+  const planned = (s, k) => { const v = s[k]; return v ? Date.parse(v) : null; };
   // Delay at one stop: its departure if it has left, else its arrival. null when nothing is recorded or planned.
   function stopDelay(p, stops, i) {
     const s = stops[i];

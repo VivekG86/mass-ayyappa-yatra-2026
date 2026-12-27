@@ -107,7 +107,7 @@ Installed apps pick up the new version the next time they're opened with signal.
 ### Fixing times (Edit times on `tracker.html`)
 
 - **Running late or early?** "Late by 45 min, from Sri Venkateswara Temple" → **Shift planned times** moves that stop and all later ones. **Reset to original plan** undoes it.
-- **One stop:** open it, change **Actual Arrived / Left** or **Planned Arrive / Depart**, tap **Save**. Changed stops show "updated".
+- **One stop:** open it, change **Actual Arrived / Left** or **Planned Arrive / Depart**, tap **Save**. The new planned time replaces the Est. time on the Yatra screen, and early/late is counted from it.
 - All times are US Eastern, even if the phone is set to another time zone.
 
 ## Changing the plan

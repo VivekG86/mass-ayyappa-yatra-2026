@@ -4,7 +4,8 @@
   const ROUTE = window.ROUTE;
   const $ = (id) => document.getElementById(id);
   const STALE_MS = 15 * 60 * 1000; // the bus phone sends its location every few minutes, not continuously
-  const AVG_MPH = 55;
+  // Average speed for the ETA: 55 mph up to 100 miles left, 65 mph from 200 miles (mostly highway), and evenly in between so the ETA never jumps.
+  const avgMph = (mi) => 55 + 10 * Math.min(1, Math.max(0, (mi - 100) / 100));
 
   // ---------- route geometry ----------
   const cum = [0];
@@ -320,7 +321,7 @@
   }
 
   function etaClock(mi) {
-    return new Date(Date.now() + (mi / AVG_MPH) * 3600e3).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: T.tz });
+    return new Date(Date.now() + (mi / avgMph(mi)) * 3600e3).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: T.tz });
   }
   function countdown(ms) {
     const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
